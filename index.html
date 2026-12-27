@@ -41,15 +41,9 @@
     .week-block { position: relative; margin-bottom: 6px; border-bottom: 1px solid #f4f4f4; padding-bottom: 4px; }
     .week-block:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
 
-    /* 선택된 날짜의 끊기지 않는 전체 외곽선 */
     .day-sel-overlay {
-      position: absolute;
-      top: 0;
-      bottom: 4px;
-      border: 1.5px solid #555;
-      border-radius: 8px;
-      pointer-events: none;
-      z-index: 3;
+      position: absolute; top: 0; bottom: 4px; border: 1.5px solid #555;
+      border-radius: 8px; pointer-events: none; z-index: 3;
     }
     .week-block:last-child .day-sel-overlay { bottom: 0; }
 
@@ -71,14 +65,12 @@
     .progress-text { position: relative; z-index: 2; font-size: 8px; font-weight: 700; color: #444; }
 
     .event-layer {
-      position: relative;
-      z-index: 2;
+      position: relative; z-index: 2;
       display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0;
       margin: 2px 0 3px 0; min-height: 16px;
     }
     .event-bar-span {
-      min-width: 0;
-      font-size: 9px; font-weight: 600; color: #fff; padding: 1px 6px; border-radius: 4px;
+      min-width: 0; font-size: 9px; font-weight: 600; color: #fff; padding: 1px 6px; border-radius: 4px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; line-height: 13px;
       margin: 0 3px;
     }
@@ -94,8 +86,7 @@
     .todo-cell.week-mode { min-height: 68px; }
     .todo-cell.other-month { opacity: 0.3; }
     .todo-block {
-      width: 100%; min-width: 0;
-      font-size: 9px; padding: 1.5px 3px; border-radius: 4px;
+      width: 100%; min-width: 0; font-size: 9px; padding: 1.5px 3px; border-radius: 4px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       background: rgba(255,255,255,0.75); color: #666;
     }
@@ -103,9 +94,10 @@
 
     .panel { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px; border: 1px solid #efefef; }
     .panel.hidden { display: none; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .panel h3 { font-size: 16px; font-weight: 700; }
     .panel-head-right { display: flex; gap: 6px; align-items: center; }
+    .drag-tip { font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
 
     .sort-toggle {
       border: 1px solid #e0e0e0; background: #f8f9fa; color: #444; font-size: 11px; font-weight: 600;
@@ -123,46 +115,53 @@
     .todo-item {
       display: flex; align-items: center; gap: 10px; padding: 9px 10px;
       border-radius: 10px; background: #f8f9fa;
+      border: 2px solid transparent;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+      user-select: none; -webkit-user-select: none;
+    }
+    .todo-item.is-sub {
+      margin-left: 24px;
+      padding: 7px 10px;
+      background: #fcfcfd;
+      border-left: 2px solid #cbd5e1;
+      border-radius: 0 10px 10px 0;
+    }
+    .todo-item.dragging { opacity: 0.45; transform: scale(0.98); }
+    .todo-item.drop-target {
+      background: #eef2ff;
+      border: 2px dashed #6366f1;
     }
     .checkbox {
       width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ccc;
       flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
       font-size: 12px; color: #fff; font-weight: 700;
     }
-    .todo-content { flex: 1; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+    .todo-item.is-sub .checkbox { width: 17px; height: 17px; border-radius: 5px; font-size: 10px; }
+    .todo-content { flex: 1; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .todo-title { font-size: 14px; color: #222; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .todo-item.is-sub .todo-title { font-size: 13px; color: #444; }
     .todo-item.done .todo-title { text-decoration: line-through; color: #aaa; }
     .todo-meta { font-size: 11px; color: #888; }
     .cat-pill { font-size: 10px; padding: 1px 6px; border-radius: 10px; color: #444; font-weight: 600; }
     .span-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #eee; color: #666; font-weight: 600; }
+    .btn-unsub {
+      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+      font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 6px;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .drag-handle {
+      color: #c4c9d1; font-size: 14px; padding: 2px 4px; cursor: grab; flex-shrink: 0;
+      touch-action: none;
+    }
 
-    /* 하위 일정 표시 영역 */
-    .subtask-list {
-      margin: 4px 0 2px 14px;
-      padding-left: 10px;
-      border-left: 2px solid #e5e7eb;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+    .drag-ghost {
+      position: fixed; pointer-events: none; z-index: 999;
+      background: #fff; border: 1.5px solid #6366f1; border-radius: 10px;
+      padding: 7px 12px; font-size: 13px; font-weight: 600; color: #222;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+      transform: translate(-50%, -120%);
+      white-space: nowrap;
     }
-    .subtask-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 8px;
-      background: #fafafa;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #444;
-    }
-    .subtask-row.done .subtask-text { text-decoration: line-through; color: #aaa; }
-    .sub-cb {
-      width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #bbb;
-      flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 9px; color: #fff; font-weight: 700;
-    }
-    .subtask-meta { font-size: 10px; color: #777; background: #efefef; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; font-weight: 600; }
-    .subtask-text { flex: 1; word-break: keep-all; }
 
     .mood-section { margin-top: 16px; border-top: 1px solid #eee; padding-top: 14px; }
     .mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -192,64 +191,13 @@
     .modal h4 { font-size: 16px; margin-bottom: 12px; }
     .field { margin-bottom: 10px; min-width: 0; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; }
-
-    /* iOS Safari 날짜/시간/드롭다운 너비 및 모양 완벽 통일 */
     .field input, .field textarea, .field select {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      padding: 9px 10px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      font-size: 14px;
-      background-color: #fff;
-      color: #333;
-      -webkit-appearance: none;
-      appearance: none;
+      display: block; width: 100%; max-width: 100%; min-width: 0;
+      padding: 9px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;
+      background-color: #fff; color: #333; -webkit-appearance: none; appearance: none;
     }
-    .field input[type="date"],
-    .field input[type="time"] {
-      min-height: 38px;
-      line-height: 1.4;
-      text-align: left;
-    }
-    .field input[type="color"] {
-      -webkit-appearance: auto;
-      appearance: auto;
-    }
-
-    /* 모달 내 하위 일정 편집 박스 */
-    .sub-edit-section {
-      margin: 12px 0;
-      padding: 10px;
-      background: #f8f9fa;
-      border-radius: 10px;
-      border: 1px solid #e5e7eb;
-    }
-    .sub-edit-title { font-size: 12px; font-weight: 700; color: #444; margin-bottom: 8px; }
-    .sub-edit-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: #fff; padding: 6px 8px; border-radius: 6px; border: 1px solid #eee;
-      margin-bottom: 6px; font-size: 12px;
-    }
-    .sub-add-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;
-    }
-    .sub-add-grid input {
-      width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px;
-      font-size: 12px; background: #fff; color: #333; -webkit-appearance: none; appearance: none;
-      min-height: 32px;
-    }
-    .sub-add-row { display: flex; gap: 6px; }
-    .sub-add-row input {
-      flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px;
-      font-size: 12px; background: #fff; color: #333;
-    }
-    .btn-sub-add {
-      background: #333; color: #fff; border: none; border-radius: 6px;
-      padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-    }
+    .field input[type="date"], .field input[type="time"] { min-height: 38px; line-height: 1.4; text-align: left; }
+    .field input[type="color"] { -webkit-appearance: auto; appearance: auto; }
 
     .check-row {
       display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
@@ -266,20 +214,21 @@
     .modal-btns button {
       flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
     }
+    .modal-btns-col { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .modal-btns-col button {
+      width: 100%; padding: 11px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
     .btn-cancel { background: #eee; color: #555; }
     .btn-save { background: #333; color: #fff; }
+    .btn-accent { background: #4f46e5; color: #fff; }
     .btn-danger { background: #e53935; color: #fff; }
 
     .list-row {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       padding: 8px 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
     }
-    .cat-row-main {
-      flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0;
-    }
-    .cat-row-actions {
-      display: flex; align-items: center; gap: 4px; flex-shrink: 0;
-    }
+    .cat-row-main { flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0; }
+    .cat-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .btn-order {
       background: #fff; border: 1px solid #ddd; color: #555; border-radius: 6px;
       width: 24px; height: 24px; font-size: 11px; font-weight: 700; cursor: pointer;
@@ -289,15 +238,9 @@
     .cat-edit-box {
       background: #f1f5f9; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0;
     }
-    .cat-edit-box input[type="time"],
-    .cat-edit-box select {
-      -webkit-appearance: none;
-      appearance: none;
-      background-color: #fff;
-      color: #333;
-      min-width: 0;
-      max-width: 100%;
-      min-height: 36px;
+    .cat-edit-box input[type="time"], .cat-edit-box select {
+      -webkit-appearance: none; appearance: none; background-color: #fff; color: #333;
+      min-width: 0; max-width: 100%; min-height: 36px;
     }
     .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
     .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
@@ -336,6 +279,7 @@
         <button class="btn-close-panel" id="closePanelBtn" style="display:none;" onclick="closeMonthPanel()">✕</button>
       </div>
     </div>
+    <div class="drag-tip">오른쪽 <strong>⠿</strong> 손잡이를 끌어 다른 일정 위에 놓으면 하위 일정으로 들어가요</div>
     <div id="todoList"></div>
 
     <div class="mood-section">
@@ -347,6 +291,19 @@
         <span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
       </div>
       <div class="mood-row" id="moodRow"></div>
+    </div>
+  </div>
+
+  <!-- 동기화 여부 선택 모달 (루틴/연일 일정에 드래그했을 때) -->
+  <div class="modal-bg" id="syncChoiceModal" style="z-index: 250;">
+    <div class="modal" style="max-width: 320px; text-align: center;">
+      <h4 id="syncChoiceTitle" style="margin-bottom: 6px;">어디까지 적용할까요?</h4>
+      <p id="syncChoiceDesc" style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 4px;"></p>
+      <div class="modal-btns-col">
+        <button class="btn-accent" onclick="applyPendingDrop('today')">이 날(오늘)만 하위 일정으로 넣기</button>
+        <button class="btn-save" onclick="applyPendingDrop('all')">모든 날(전체 루틴/연일)에 적용</button>
+        <button class="btn-cancel" onclick="cancelPendingDrop()">취소</button>
+      </div>
     </div>
   </div>
 
@@ -371,7 +328,7 @@
       <h4>새 일정 추가</h4>
       <div class="field">
         <label>일정 이름</label>
-        <input type="text" id="addTitle" placeholder="예: 제주, 부산 여행" />
+        <input type="text" id="addTitle" placeholder="예: 제주, 버스, 기차" />
       </div>
       <div class="field">
         <label>카테고리</label>
@@ -404,7 +361,7 @@
     </div>
   </div>
 
-  <!-- 일정 수정 모달 (카테고리 변경 + 하위 일정 관리 포함) -->
+  <!-- 일정 수정 모달 -->
   <div class="modal-bg" id="editModal">
     <div class="modal">
       <h4>일정 수정</h4>
@@ -438,21 +395,6 @@
         <label>메모 (부가사항)</label>
         <textarea id="editMemo" rows="2"></textarea>
       </div>
-
-      <!-- 하위 일정 관리 영역 -->
-      <div class="sub-edit-section" id="editSubSection">
-        <div class="sub-edit-title">하위 일정</div>
-        <div id="editSubList"></div>
-        <div class="sub-add-grid">
-          <input type="date" id="newSubDate" />
-          <input type="time" id="newSubTime" />
-        </div>
-        <div class="sub-add-row">
-          <input type="text" id="newSubTitle" placeholder="예: 서울 → 제주 비행기" />
-          <button type="button" class="btn-sub-add" onclick="addSubTaskInModal()">+ 추가</button>
-        </div>
-      </div>
-
       <button class="btn-delete-full" id="editDelBtn" onclick="openDeleteConfirm()">삭제하기</button>
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal('editModal')">취소</button>
@@ -473,7 +415,7 @@
     </div>
   </div>
 
-  <!-- 카테고리 설정 모달 (순서 변경 + 눌러서 이름/색상 수정) -->
+  <!-- 카테고리 설정 모달 -->
   <div class="modal-bg" id="catModal">
     <div class="modal">
       <h4>카테고리 설정</h4>
@@ -497,7 +439,7 @@
     </div>
   </div>
 
-  <!-- 루틴 관리 모달 (눌러서 이름/시간/카테고리 수정 포함) -->
+  <!-- 루틴 관리 모달 -->
   <div class="modal-bg" id="routineModal">
     <div class="modal">
       <h4>매일 루틴 관리</h4>
@@ -574,23 +516,11 @@
         { id: 'r2', title: '점심약', cat: 'brown', time: '11:00' }
       ],
       items: [
-        {
-          id: 1,
-          title: '제주',
-          cat: 'purple',
-          type: 'event',
-          start: '2026-12-27',
-          end: '2026-12-28',
-          time: '',
-          memo: '',
-          done: false,
-          subtasks: [
-            { id: 's1', date: '2026-12-27', time: '09:14', title: '서울 → 제주 비행기', done: false },
-            { id: 's2', date: '2026-12-28', time: '08:05', title: '제주 → 서울 비행기', done: false }
-          ]
-        },
-        { id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true, subtasks: [] },
-        { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false, subtasks: [] }
+        { id: 1, title: '제주', cat: 'purple', type: 'event', start: '2026-12-27', end: '2026-12-28', time: '', memo: '', done: false },
+        { id: 4, title: '서울 → 제주 비행기', cat: 'purple', type: 'todo', start: '2026-12-27', end: '2026-12-27', time: '09:14', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
+        { id: 5, title: '제주 → 서울 비행기', cat: 'purple', type: 'todo', start: '2026-12-28', end: '2026-12-28', time: '08:05', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
+        { id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true },
+        { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false }
       ],
       routineStates: {},
       moods: {},
@@ -604,32 +534,13 @@
     } catch (e) {}
 
     let categories = (loaded && loaded.categories && Object.keys(loaded.categories).length > 0)
-      ? loaded.categories
-      : defaultData.categories;
+      ? loaded.categories : defaultData.categories;
     let catOrder = (loaded && Array.isArray(loaded.catOrder)) ? loaded.catOrder : Object.keys(categories);
     let routines = (loaded && loaded.routines) ? loaded.routines : defaultData.routines;
     let items = (loaded && loaded.items) ? loaded.items : defaultData.items;
     let routineStates = (loaded && loaded.routineStates) ? loaded.routineStates : defaultData.routineStates;
     let moods = (loaded && loaded.moods) ? loaded.moods : defaultData.moods;
     let moodLabel = (loaded && loaded.moodLabel) ? loaded.moodLabel : defaultData.moodLabel;
-
-    // 기존 저장된 '제주도 2박3일' 또는 '익산' 예시가 있으면 '제주' + 서울/제주 하위 일정 예시로 자동 교체
-    items = items.map(it => {
-      if (it.id === 1 && (it.title === '제주도 2박3일' || it.title === '익산')) {
-        return {
-          ...it,
-          title: '제주',
-          start: '2026-12-27',
-          end: '2026-12-28',
-          subtasks: [
-            { id: 's1', date: '2026-12-27', time: '09:14', title: '서울 → 제주 비행기', done: false },
-            { id: 's2', date: '2026-12-28', time: '08:05', title: '제주 → 서울 비행기', done: false }
-          ]
-        };
-      }
-      if (!Array.isArray(it.subtasks)) it.subtasks = [];
-      return it;
-    });
 
     function syncCatOrder() {
       if (!Array.isArray(catOrder)) catOrder = [];
@@ -646,10 +557,10 @@
     ];
 
     let editingItem = null;
-    let editingSubtasks = [];
     let editingCatKey = null;
     let editingRoutineId = null;
     let sortMode = 'category';
+    let pendingDrop = null; // { child, target }
 
     function saveAll() {
       syncCatOrder();
@@ -706,6 +617,26 @@
     function getCatColor(catKey) { return categories[catKey] ? categories[catKey].color : '#ccc'; }
     function getCatName(catKey) { return categories[catKey] ? categories[catKey].name : '기타'; }
 
+    // 특정 날짜의 부모-자식 연결 관계 포함 전체 목록
+    function getRefKey(t) {
+      return t.isRoutine ? ('routine:' + t.routineId) : ('item:' + t.id);
+    }
+    function getParentInfo(t, dateStr) {
+      if (t.isRoutine) {
+        const r = routines.find(x => x.id === t.routineId);
+        const st = routineStates[dateStr + '_' + t.routineId] || {};
+        if (st.parentRef !== undefined) return { parentRef: st.parentRef, scope: 'today' };
+        if (r && r.parentRef) return { parentRef: r.parentRef, scope: 'all' };
+        return { parentRef: null, scope: null };
+      } else {
+        if (!t.parentRef) return { parentRef: null, scope: null };
+        if (t.parentScope === 'today' && t.parentDate && t.parentDate !== dateStr) {
+          return { parentRef: null, scope: null };
+        }
+        return { parentRef: t.parentRef, scope: t.parentScope || 'all' };
+      }
+    }
+
     function getTodosForDate(dateStr) {
       const rTodos = routines.map(r => {
         const key = dateStr + '_' + r.id;
@@ -717,15 +648,174 @@
           type: 'todo', start: dateStr, end: dateStr,
           time: st.time !== undefined ? st.time : r.time,
           memo: st.memo || '',
-          done: !!st.done,
-          subtasks: []
+          done: !!st.done
         };
       });
       const dayItems = items.filter(i => {
         const endDate = i.end || i.start;
+        // '모든 날(all)'로 루틴/연일 일정 하위에 들어간 경우에도 표시
+        if (i.parentRef && i.parentScope === 'all') {
+          if (i.parentRef.startsWith('routine:')) return true;
+          if (i.parentRef.startsWith('item:')) {
+            const pId = Number(i.parentRef.split(':')[1]);
+            const pItem = items.find(x => x.id === pId);
+            if (pItem) {
+              const pEnd = pItem.end || pItem.start;
+              if (dateStr >= pItem.start && dateStr <= pEnd) return true;
+            }
+          }
+        }
         return dateStr >= i.start && dateStr <= endDate;
       });
       return [...rTodos, ...dayItems];
+    }
+
+    function clearParent(t, dateStr) {
+      if (t.isRoutine) {
+        const stKey = dateStr + '_' + t.routineId;
+        if (!routineStates[stKey]) routineStates[stKey] = {};
+        const r = routines.find(x => x.id === t.routineId);
+        if (stKey && routineStates[stKey].parentRef) {
+          delete routineStates[stKey].parentRef;
+        } else if (r && r.parentRef) {
+          routineStates[stKey].parentRef = null;
+        }
+      } else {
+        const target = items.find(i => i.id === t.id);
+        if (target) {
+          target.parentRef = null;
+          target.parentScope = null;
+          target.parentDate = null;
+        }
+      }
+      render();
+      saveAll();
+    }
+
+    function assignParent(child, target, scope, dateStr) {
+      const targetRef = getRefKey(target);
+      if (child.isRoutine) {
+        if (scope === 'all') {
+          const r = routines.find(x => x.id === child.routineId);
+          if (r) r.parentRef = targetRef;
+          const stKey = dateStr + '_' + child.routineId;
+          if (routineStates[stKey]) delete routineStates[stKey].parentRef;
+        } else {
+          const stKey = dateStr + '_' + child.routineId;
+          if (!routineStates[stKey]) routineStates[stKey] = {};
+          routineStates[stKey].parentRef = targetRef;
+        }
+      } else {
+        const cItem = items.find(i => i.id === child.id);
+        if (cItem) {
+          cItem.parentRef = targetRef;
+          cItem.parentScope = scope;
+          cItem.parentDate = scope === 'today' ? dateStr : null;
+          if (scope === 'today') {
+            cItem.start = dateStr;
+            cItem.end = dateStr;
+          }
+        }
+      }
+      render();
+      saveAll();
+    }
+
+    function handleDropAttempt(child, target) {
+      if (!child || !target || !selectedDateStr) return;
+      if (getRefKey(child) === getRefKey(target)) return;
+
+      const isTargetMulti = !target.isRoutine && target.end && target.end > target.start;
+      const isChildMulti = !child.isRoutine && child.end && child.end > child.start;
+
+      // 루틴이나 연일 일정과 관련된 드래그면 동기화 여부 물어보기
+      if (target.isRoutine || child.isRoutine || isTargetMulti || isChildMulti) {
+        pendingDrop = { child, target };
+        document.getElementById('syncChoiceTitle').innerText = '하위 일정 동기화';
+        document.getElementById('syncChoiceDesc').innerHTML =
+          '<strong>' + child.title + '</strong>을(를) <strong>' + target.title + '</strong> 아래에 넣습니다.<br/>모든 날에 적용할까요, 이 날(' + selectedDateStr.slice(5) + ')만 적용할까요?';
+        document.getElementById('syncChoiceModal').classList.add('open');
+      } else {
+        assignParent(child, target, 'today', selectedDateStr);
+      }
+    }
+
+    function applyPendingDrop(scope) {
+      if (!pendingDrop) return;
+      assignParent(pendingDrop.child, pendingDrop.target, scope, selectedDateStr);
+      pendingDrop = null;
+      closeModal('syncChoiceModal');
+    }
+    function cancelPendingDrop() {
+      pendingDrop = null;
+      closeModal('syncChoiceModal');
+    }
+
+    // 터치 + 마우스 드래그 앤 드롭 (handle: .drag-handle)
+    let activeDrag = null;
+    function startDrag(e, t, rowEl) {
+      e.stopPropagation();
+      e.preventDefault();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.innerText = '↳ ' + t.title;
+      ghost.style.left = clientX + 'px';
+      ghost.style.top = clientY + 'px';
+      document.body.appendChild(ghost);
+
+      rowEl.classList.add('dragging');
+      activeDrag = { t, rowEl, ghost, currentTargetEl: null };
+
+      document.addEventListener('touchmove', onDragMove, { passive: false });
+      document.addEventListener('touchend', onDragEnd);
+      document.addEventListener('mousemove', onDragMove);
+      document.addEventListener('mouseup', onDragEnd);
+    }
+
+    function onDragMove(e) {
+      if (!activeDrag) return;
+      e.preventDefault();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      activeDrag.ghost.style.left = clientX + 'px';
+      activeDrag.ghost.style.top = clientY + 'px';
+
+      const els = document.elementsFromPoint(clientX, clientY);
+      const targetRow = els.find(el => el.classList && el.classList.contains('todo-item') && el !== activeDrag.rowEl);
+
+      if (activeDrag.currentTargetEl && activeDrag.currentTargetEl !== targetRow) {
+        activeDrag.currentTargetEl.classList.remove('drop-target');
+      }
+      if (targetRow) {
+        targetRow.classList.add('drop-target');
+        activeDrag.currentTargetEl = targetRow;
+      } else {
+        activeDrag.currentTargetEl = null;
+      }
+    }
+
+    function onDragEnd() {
+      if (!activeDrag) return;
+      const { t, rowEl, ghost, currentTargetEl } = activeDrag;
+      if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      rowEl.classList.remove('dragging');
+      if (currentTargetEl) {
+        currentTargetEl.classList.remove('drop-target');
+        const targetRef = currentTargetEl.dataset.refKey;
+        const todayTodos = getTodosForDate(selectedDateStr);
+        const targetObj = todayTodos.find(x => getRefKey(x) === targetRef);
+        if (targetObj) handleDropAttempt(t, targetObj);
+      }
+
+      document.removeEventListener('touchmove', onDragMove);
+      document.removeEventListener('touchend', onDragEnd);
+      document.removeEventListener('mousemove', onDragMove);
+      document.removeEventListener('mouseup', onDragEnd);
+      activeDrag = null;
     }
 
     function buildWeekBlock(wStartDate, isWeekMode) {
@@ -787,9 +877,7 @@
         const numClass = 'day-num' + (dStr === TODAY_STR ? ' today' : '');
         dCell.innerHTML = '<div class="' + numClass + '">' + dayNum + '</div>' + progressHTML;
 
-        tCell.className = 'todo-cell' +
-          (isWeekMode ? ' week-mode' : '') +
-          (isOtherMonth ? ' other-month' : '');
+        tCell.className = 'todo-cell' + (isWeekMode ? ' week-mode' : '') + (isOtherMonth ? ' other-month' : '');
         tCell.style.background = bgColor;
         tCell.onclick = dCell.onclick;
 
@@ -829,12 +917,10 @@
       return weekBlock;
     }
 
-    function buildTodoRowEl(t, showCatPill) {
-      const wrap = document.createElement('div');
-      wrap.className = 'todo-wrap';
-
+    function buildTodoRowEl(t, showCatPill, isSub) {
       const row = document.createElement('div');
-      row.className = 'todo-item' + (t.done ? ' done' : '');
+      row.className = 'todo-item' + (t.done ? ' done' : '') + (isSub ? ' is-sub' : '');
+      row.dataset.refKey = getRefKey(t);
 
       const cb = document.createElement('div');
       cb.className = 'checkbox';
@@ -868,67 +954,53 @@
 
       row.appendChild(cb);
       row.appendChild(content);
-      wrap.appendChild(row);
 
-      // 하위 일정이 있으면 아래에 깔끔하게 표시
-      if (!t.isRoutine && Array.isArray(t.subtasks) && t.subtasks.length > 0) {
-        const subList = document.createElement('div');
-        subList.className = 'subtask-list';
-
-        const sortedSubs = [...t.subtasks].sort((a, b) => {
-          const ka = (a.date || '') + ' ' + (a.time || '99:99');
-          const kb = (b.date || '') + ' ' + (b.time || '99:99');
-          return ka.localeCompare(kb);
-        });
-
-        sortedSubs.forEach(st => {
-          const sRow = document.createElement('div');
-          sRow.className = 'subtask-row' + (st.done ? ' done' : '');
-
-          const sCb = document.createElement('div');
-          sCb.className = 'sub-cb';
-          sCb.style.borderColor = getCatColor(t.cat);
-          if (st.done) {
-            sCb.style.background = getCatColor(t.cat);
-            sCb.innerText = '✓';
-          }
-          sCb.onclick = (e) => {
-            e.stopPropagation();
-            const target = items.find(i => i.id === t.id);
-            if (!target) return;
-            const targetSub = target.subtasks.find(x => x.id === st.id);
-            if (targetSub) targetSub.done = !targetSub.done;
-            render();
-            saveAll();
-          };
-
-          const metaText = [
-            st.date ? st.date.slice(5).replace('-', '/') : '',
-            st.time || ''
-          ].filter(Boolean).join(' ');
-
-          if (metaText) {
-            const meta = document.createElement('span');
-            meta.className = 'subtask-meta';
-            meta.innerText = metaText;
-            sRow.appendChild(sCb);
-            sRow.appendChild(meta);
-          } else {
-            sRow.appendChild(sCb);
-          }
-
-          const sText = document.createElement('span');
-          sText.className = 'subtask-text';
-          sText.innerText = st.title;
-          sRow.appendChild(sText);
-
-          subList.appendChild(sRow);
-        });
-
-        wrap.appendChild(subList);
+      if (isSub) {
+        const unsubBtn = document.createElement('button');
+        unsubBtn.className = 'btn-unsub';
+        unsubBtn.innerText = '꺼내기';
+        unsubBtn.onclick = (e) => {
+          e.stopPropagation();
+          clearParent(t, selectedDateStr);
+        };
+        row.appendChild(unsubBtn);
+      } else {
+        const handle = document.createElement('div');
+        handle.className = 'drag-handle';
+        handle.innerText = '⠿';
+        handle.addEventListener('touchstart', (e) => startDrag(e, t, row), { passive: false });
+        handle.addEventListener('mousedown', (e) => startDrag(e, t, row));
+        row.appendChild(handle);
       }
 
-      return wrap;
+      return row;
+    }
+
+    function renderGroupWithSubs(container, groupTodos, allTodayTodos, showCatPill) {
+      const refSet = new Set(allTodayTodos.map(getRefKey));
+      const topTodos = groupTodos.filter(t => {
+        const p = getParentInfo(t, selectedDateStr);
+        return !p.parentRef || !refSet.has(p.parentRef);
+      });
+
+      topTodos.forEach(parent => {
+        const wrap = document.createElement('div');
+        wrap.className = 'todo-wrap';
+        wrap.appendChild(buildTodoRowEl(parent, showCatPill, false));
+
+        const parentKey = getRefKey(parent);
+        const children = allTodayTodos.filter(c => {
+          if (getRefKey(c) === parentKey) return false;
+          const p = getParentInfo(c, selectedDateStr);
+          return p.parentRef === parentKey;
+        });
+
+        children.forEach(child => {
+          wrap.appendChild(buildTodoRowEl(child, showCatPill, true));
+        });
+
+        container.appendChild(wrap);
+      });
     }
 
     function render() {
@@ -991,7 +1063,12 @@
 
         catOrder.forEach(catKey => {
           const groupTodos = todayTodos.filter(t => t.cat === catKey);
-          if (groupTodos.length === 0) return;
+          const refSet = new Set(todayTodos.map(getRefKey));
+          const hasVisibleTop = groupTodos.some(t => {
+            const p = getParentInfo(t, selectedDateStr);
+            return !p.parentRef || !refSet.has(p.parentRef);
+          });
+          if (!hasVisibleTop) return;
 
           const groupDiv = document.createElement('div');
           groupDiv.className = 'cat-group';
@@ -1000,10 +1077,8 @@
           titleDiv.innerText = '- ' + categories[catKey].name;
           groupDiv.appendChild(titleDiv);
 
-          groupTodos.forEach(t => {
-            renderedIds.add(t.id);
-            groupDiv.appendChild(buildTodoRowEl(t, false));
-          });
+          groupTodos.forEach(t => renderedIds.add(t.id));
+          renderGroupWithSubs(groupDiv, groupTodos, todayTodos, false);
           list.appendChild(groupDiv);
         });
 
@@ -1015,12 +1090,12 @@
           titleDiv.className = 'cat-title';
           titleDiv.innerText = '- 기타';
           groupDiv.appendChild(titleDiv);
-          uncategorized.forEach(t => groupDiv.appendChild(buildTodoRowEl(t, false)));
+          renderGroupWithSubs(groupDiv, uncategorized, todayTodos, false);
           list.appendChild(groupDiv);
         }
       } else {
         const sorted = [...todayTodos].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-        sorted.forEach(t => list.appendChild(buildTodoRowEl(t, true)));
+        renderGroupWithSubs(list, sorted, todayTodos, true);
       }
 
       document.getElementById('moodLabelText').innerText = moodLabel;
@@ -1108,47 +1183,10 @@
 
       const finalEnd = end < start ? start : end;
       const type = finalEnd > start ? 'event' : 'todo';
-      items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false, subtasks: [] });
+      items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false });
       closeModal('addModal');
       render();
       saveAll();
-    }
-
-    function renderEditSubList() {
-      const list = document.getElementById('editSubList');
-      list.innerHTML = '';
-      if (editingSubtasks.length === 0) {
-        list.innerHTML = '<div style="font-size:11px; color:#999; margin-bottom:6px;">등록된 하위 일정이 없어요.</div>';
-        return;
-      }
-      editingSubtasks.forEach((st, idx) => {
-        const row = document.createElement('div');
-        row.className = 'sub-edit-item';
-        const meta = [st.date ? st.date.slice(5).replace('-', '/') : '', st.time || ''].filter(Boolean).join(' ');
-        row.innerHTML =
-          '<span style="flex:1; min-width:0; word-break:keep-all;">' +
-            (meta ? '<strong style="color:#666; margin-right:4px;">' + meta + '</strong>' : '') +
-            st.title +
-          '</span>';
-        const del = document.createElement('button');
-        del.className = 'btn-del';
-        del.innerText = '삭제';
-        del.onclick = () => {
-          editingSubtasks.splice(idx, 1);
-          renderEditSubList();
-        };
-        row.appendChild(del);
-        list.appendChild(row);
-      });
-    }
-    function addSubTaskInModal() {
-      const date = document.getElementById('newSubDate').value;
-      const time = document.getElementById('newSubTime').value;
-      const title = document.getElementById('newSubTitle').value.trim();
-      if (!title) return;
-      editingSubtasks.push({ id: 's' + Date.now(), date, time, title, done: false });
-      document.getElementById('newSubTitle').value = '';
-      renderEditSubList();
     }
 
     function openEditModal(t) {
@@ -1160,15 +1198,11 @@
       document.getElementById('editMemo').value = t.memo || '';
 
       const dateSec = document.getElementById('editDateSection');
-      const subSec = document.getElementById('editSubSection');
       if (t.isRoutine) {
         dateSec.style.display = 'none';
-        subSec.style.display = 'none';
         document.getElementById('editDelBtn').style.display = 'none';
-        editingSubtasks = [];
       } else {
         dateSec.style.display = 'block';
-        subSec.style.display = 'block';
         document.getElementById('editDelBtn').style.display = 'block';
         const endVal = t.end || t.start;
         const isMulti = endVal > t.start;
@@ -1176,12 +1210,6 @@
         document.getElementById('editMultiDay').checked = isMulti;
         document.getElementById('editEnd').value = endVal;
         document.getElementById('editEndWrap').style.display = isMulti ? 'block' : 'none';
-
-        editingSubtasks = Array.isArray(t.subtasks) ? t.subtasks.map(x => ({ ...x })) : [];
-        document.getElementById('newSubDate').value = selectedDateStr || t.start;
-        document.getElementById('newSubTime').value = '';
-        document.getElementById('newSubTitle').value = '';
-        renderEditSubList();
       }
       document.getElementById('editModal').classList.add('open');
     }
@@ -1223,7 +1251,6 @@
           target.start = newStart;
           target.end = finalEnd;
           target.type = finalEnd > newStart ? 'event' : 'todo';
-          target.subtasks = editingSubtasks;
         }
       }
       closeModal('editModal');
@@ -1293,10 +1320,7 @@
           const cancelBtn = document.createElement('button');
           cancelBtn.innerText = '취소';
           cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
-          cancelBtn.onclick = () => {
-            editingCatKey = null;
-            renderCats();
-          };
+          cancelBtn.onclick = () => { editingCatKey = null; renderCats(); };
 
           const saveBtn = document.createElement('button');
           saveBtn.innerText = '저장';
@@ -1314,7 +1338,6 @@
 
           btnsRow.appendChild(cancelBtn);
           btnsRow.appendChild(saveBtn);
-
           editBox.appendChild(inputsRow);
           editBox.appendChild(btnsRow);
           cList.appendChild(editBox);
@@ -1326,10 +1349,7 @@
 
         const main = document.createElement('div');
         main.className = 'cat-row-main';
-        main.onclick = () => {
-          editingCatKey = k;
-          renderCats();
-        };
+        main.onclick = () => { editingCatKey = k; renderCats(); };
         main.innerHTML = '<span class="color-dot" style="background:' + cat.color + ';"></span><span>' + cat.name + '</span>';
 
         const actions = document.createElement('div');
@@ -1339,19 +1359,13 @@
         upBtn.className = 'btn-order';
         upBtn.innerText = '↑';
         upBtn.disabled = idx === 0;
-        upBtn.onclick = (e) => {
-          e.stopPropagation();
-          moveCategoryOrder(idx, -1);
-        };
+        upBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, -1); };
 
         const downBtn = document.createElement('button');
         downBtn.className = 'btn-order';
         downBtn.innerText = '↓';
         downBtn.disabled = idx === catOrder.length - 1;
-        downBtn.onclick = (e) => {
-          e.stopPropagation();
-          moveCategoryOrder(idx, 1);
-        };
+        downBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, 1); };
 
         const del = document.createElement('button');
         del.className = 'btn-del';
@@ -1369,7 +1383,6 @@
         actions.appendChild(upBtn);
         actions.appendChild(downBtn);
         actions.appendChild(del);
-
         row.appendChild(main);
         row.appendChild(actions);
         cList.appendChild(row);
@@ -1437,10 +1450,7 @@
           const cancelBtn = document.createElement('button');
           cancelBtn.innerText = '취소';
           cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
-          cancelBtn.onclick = () => {
-            editingRoutineId = null;
-            renderRoutines();
-          };
+          cancelBtn.onclick = () => { editingRoutineId = null; renderRoutines(); };
 
           const saveBtn = document.createElement('button');
           saveBtn.innerText = '저장';
@@ -1459,7 +1469,6 @@
 
           btnsRow.appendChild(cancelBtn);
           btnsRow.appendChild(saveBtn);
-
           editBox.appendChild(titleInput);
           editBox.appendChild(subRow);
           editBox.appendChild(btnsRow);
@@ -1472,10 +1481,7 @@
 
         const main = document.createElement('div');
         main.className = 'cat-row-main';
-        main.onclick = () => {
-          editingRoutineId = r.id;
-          renderRoutines();
-        };
+        main.onclick = () => { editingRoutineId = r.id; renderRoutines(); };
         main.innerHTML =
           '<span class="color-dot" style="background:' + getCatColor(r.cat) + ';"></span>' +
           '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>';
