@@ -673,7 +673,7 @@
       ],
       routineStates: {},
       moods: {},
-      moodLabel: '오늘의 기분'
+      moodLabel: 'Today is...'
     };
 
     let loaded = null;
@@ -791,7 +791,7 @@
       return true;
     }
 
-    function getTodosForDate(dateStr) {
+        function getTodosForDate(dateStr) {
       const rTodos = routines
         .filter(r => isRoutineActiveOnDate(r, dateStr))
         .map(r => {
@@ -807,25 +807,35 @@
             done: !!st.done
           };
         });
-      const dayItems = items.filter(i => {
-        const endDate = i.end || i.start;
-        if (i.parentRef && i.parentScope === 'all') {
-          if (i.parentRef.startsWith('routine:')) {
-            const rId = i.parentRef.split(':')[1];
-            const pRoutine = routines.find(x => x.id === rId);
-            if (pRoutine && isRoutineActiveOnDate(pRoutine, dateStr)) return true;
-          }
-          if (i.parentRef.startsWith('item:')) {
-            const pId = Number(i.parentRef.split(':')[1]);
-            const pItem = items.find(x => x.id === pId);
-            if (pItem) {
-              const pEnd = pItem.end || pItem.start;
-              if (dateStr >= pItem.start && dateStr <= pEnd) return true;
+      const dayItems = items
+        .filter(i => {
+          const endDate = i.end || i.start;
+          if (i.parentRef && i.parentScope === 'all') {
+            if (i.parentRef.startsWith('routine:')) {
+              const rId = i.parentRef.split(':')[1];
+              const pRoutine = routines.find(x => x.id === rId);
+              if (pRoutine && isRoutineActiveOnDate(pRoutine, dateStr)) return true;
+            }
+            if (i.parentRef.startsWith('item:')) {
+              const pId = Number(i.parentRef.split(':')[1]);
+              const pItem = items.find(x => x.id === pId);
+              if (pItem) {
+                const pEnd = pItem.end || pItem.start;
+                if (dateStr >= pItem.start && dateStr <= pEnd) return true;
+              }
             }
           }
-        }
-        return dateStr >= i.start && dateStr <= endDate;
-      });
+          return dateStr >= i.start && dateStr <= endDate;
+        })
+        .map(i => {
+          const isMulti = (i.end || i.start) > i.start;
+          const isAllChild = i.parentRef && i.parentScope === 'all';
+          if (isMulti || isAllChild) {
+            const doneMap = i.doneByDate || {};
+            return { ...i, done: !!doneMap[dateStr], _dateKey: dateStr };
+          }
+          return i;
+        });
       return [...rTodos, ...dayItems];
     }
 
@@ -1074,11 +1084,15 @@
         const startCol = weekDates.indexOf(visStart) + 1;
         const endCol = weekDates.indexOf(visEnd) + 2;
 
+        const doneMap = ev.doneByDate || {};
+        const visDates = weekDates.slice(startCol - 1, endCol - 1);
+        const allVisDone = visDates.length > 0 && visDates.every(d => !!doneMap[d]);
+
         const bar = document.createElement('div');
-        bar.className = 'event-bar-span ' + (ev.done ? 'done' : 'pending');
+        bar.className = 'event-bar-span ' + (allVisDone ? 'done' : 'pending');
         bar.style.gridColumn = startCol + ' / ' + endCol;
         bar.style.background = getCatColor(ev.cat);
-        bar.innerText = (ev.done ? '✓ ' : '') + ev.title;
+        bar.innerText = (allVisDone ? '✓ ' : '') + ev.title;
         evLayer.appendChild(bar);
       });
 
@@ -1301,13 +1315,23 @@
       }
     }
 
-    function toggleDone(t) {
+        function toggleDone(t) {
       if (t.isRoutine) {
         if (!routineStates[t.id]) routineStates[t.id] = {};
         routineStates[t.id].done = !t.done;
       } else {
         const target = items.find(i => i.id === t.id);
-        if (target) target.done = !target.done;
+        if (target) {
+          const isMulti = (target.end || target.start) > target.start;
+          const isAllChild = target.parentRef && target.parentScope === 'all';
+          if (isMulti || isAllChild) {
+            const dKey = t._dateKey || selectedDateStr || TODAY_STR;
+            if (!target.doneByDate) target.doneByDate = {};
+            target.doneByDate[dKey] = !target.doneByDate[dKey];
+          } else {
+            target.done = !target.done;
+          }
+        }
       }
       render();
       saveAll();
