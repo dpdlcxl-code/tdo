@@ -55,7 +55,9 @@
     }
     .date-top-cell.other-month { opacity: 0.3; }
     .day-num { font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .day-num.holiday { color: #e53935; }
     .day-num.today { color: #fff; background: #333; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+    .day-num.today.holiday { background: #e53935; color: #fff; }
     .progress-box {
       position: relative; flex: 1; min-width: 0; height: 12px; border-radius: 3px;
       background: rgba(255,255,255,0.7); overflow: hidden; display: flex; align-items: center; justify-content: center;
@@ -94,9 +96,12 @@
 
     .panel { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px; border: 1px solid #efefef; }
     .panel.hidden { display: none; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .panel h3 { font-size: 16px; font-weight: 700; }
-    .panel-head-right { display: flex; gap: 6px; align-items: center; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
+    .panel-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .panel h3 { font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .panel h3.holiday { color: #e53935; }
+    .holiday-name { font-size: 12px; font-weight: 600; color: #e53935; }
+    .panel-head-right { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .drag-tip { font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
 
     .sort-toggle {
@@ -205,6 +210,11 @@
     }
     .check-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
     .check-row span { font-size: 13px; font-weight: 600; color: #333; }
+    .btn-move-full {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;
+      background: #eef2ff; color: #4338ca; font-size: 13px; font-weight: 700;
+      cursor: pointer; margin-top: 4px;
+    }
     .btn-delete-full {
       width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ffcdd2;
       background: #fff5f5; color: #d32f2f; font-size: 13px; font-weight: 700;
@@ -244,11 +254,6 @@
     }
     .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
     .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-      .btn-move-full {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;
-      background: #eef2ff; color: #4338ca; font-size: 13px; font-weight: 700;
-      cursor: pointer; margin-top: 4px;
-    }
   </style>
 </head>
 <body>
@@ -277,7 +282,10 @@
 
   <div class="panel" id="detailPanel">
     <div class="panel-head">
-      <h3 id="panelTitle">12월 27일</h3>
+      <div class="panel-title-wrap">
+        <h3 id="panelTitle">12월 27일</h3>
+        <span class="holiday-name" id="panelHolidayName"></span>
+      </div>
       <div class="panel-head-right">
         <button class="sort-toggle" id="sortToggleBtn" onclick="toggleSortMode()">📂 카테고리순</button>
         <button class="btn-add" onclick="openAddModal()">+ 추가</button>
@@ -299,7 +307,7 @@
     </div>
   </div>
 
-  <!-- 동기화 여부 선택 모달 (루틴/연일 일정에 드래그했을 때) -->
+  <!-- 동기화 여부 선택 모달 -->
   <div class="modal-bg" id="syncChoiceModal" style="z-index: 250;">
     <div class="modal" style="max-width: 320px; text-align: center;">
       <h4 id="syncChoiceTitle" style="margin-bottom: 6px;">어디까지 적용할까요?</h4>
@@ -408,7 +416,8 @@
       </div>
     </div>
   </div>
-    <!-- 다른 날 하기(일정 이동) 팝업 -->
+
+  <!-- 다른 날 하기(일정 이동) 팝업 -->
   <div class="modal-bg" id="moveDateModal" style="z-index: 200;">
     <div class="modal" style="max-width: 310px;">
       <h4 style="margin-bottom: 6px;">다른 날로 옮기기</h4>
@@ -491,6 +500,110 @@
 
   <script>
     const STORAGE_KEY = 'tdo_web_v1';
+
+    // 2026~2030년 대한민국 공휴일 (대체공휴일 포함)
+    const KR_HOLIDAYS = {
+      // 2026년
+      '2026-01-01': '신정',
+      '2026-02-16': '설날 연휴',
+      '2026-02-17': '설날',
+      '2026-02-18': '설날 연휴',
+      '2026-03-01': '삼일절',
+      '2026-03-02': '대체공휴일(삼일절)',
+      '2026-05-05': '어린이날',
+      '2026-05-24': '부처님오신날',
+      '2026-05-25': '대체공휴일(부처님오신날)',
+      '2026-06-03': '지방선거일',
+      '2026-06-06': '현충일',
+      '2026-08-15': '광복절',
+      '2026-08-17': '대체공휴일(광복절)',
+      '2026-09-24': '추석 연휴',
+      '2026-09-25': '추석',
+      '2026-09-26': '추석 연휴',
+      '2026-10-03': '개천절',
+      '2026-10-05': '대체공휴일(개천절)',
+      '2026-10-09': '한글날',
+      '2026-12-25': '크리스마스',
+      // 2027년
+      '2027-01-01': '신정',
+      '2027-02-06': '설날 연휴',
+      '2027-02-07': '설날',
+      '2027-02-08': '설날 연휴',
+      '2027-02-09': '대체공휴일(설날)',
+      '2027-03-01': '삼일절',
+      '2027-05-05': '어린이날',
+      '2027-05-13': '부처님오신날',
+      '2027-06-06': '현충일',
+      '2027-08-15': '광복절',
+      '2027-08-16': '대체공휴일(광복절)',
+      '2027-09-14': '추석 연휴',
+      '2027-09-15': '추석',
+      '2027-09-16': '추석 연휴',
+      '2027-10-03': '개천절',
+      '2027-10-04': '대체공휴일(개천절)',
+      '2027-10-09': '한글날',
+      '2027-10-11': '대체공휴일(한글날)',
+      '2027-12-25': '크리스마스',
+      '2027-12-27': '대체공휴일(크리스마스)',
+      // 2028년
+      '2028-01-01': '신정',
+      '2028-01-26': '설날 연휴',
+      '2028-01-27': '설날',
+      '2028-01-28': '설날 연휴',
+      '2028-03-01': '삼일절',
+      '2028-04-12': '국회의원선거일',
+      '2028-05-02': '부처님오신날',
+      '2028-05-05': '어린이날',
+      '2028-06-06': '현충일',
+      '2028-08-15': '광복절',
+      '2028-10-02': '추석 연휴',
+      '2028-10-03': '추석 · 개천절',
+      '2028-10-04': '추석 연휴',
+      '2028-10-05': '대체공휴일(추석)',
+      '2028-10-09': '한글날',
+      '2028-12-25': '크리스마스',
+      // 2029년
+      '2029-01-01': '신정',
+      '2029-02-12': '설날 연휴',
+      '2029-02-13': '설날',
+      '2029-02-14': '설날 연휴',
+      '2029-03-01': '삼일절',
+      '2029-05-05': '어린이날',
+      '2029-05-07': '대체공휴일(어린이날)',
+      '2029-05-20': '부처님오신날',
+      '2029-05-21': '대체공휴일(부처님오신날)',
+      '2029-06-06': '현충일',
+      '2029-08-15': '광복절',
+      '2029-09-21': '추석 연휴',
+      '2029-09-22': '추석',
+      '2029-09-23': '추석 연휴',
+      '2029-09-24': '대체공휴일(추석)',
+      '2029-10-03': '개천절',
+      '2029-10-09': '한글날',
+      '2029-12-25': '크리스마스',
+      // 2030년
+      '2030-01-01': '신정',
+      '2030-02-02': '설날 연휴',
+      '2030-02-03': '설날',
+      '2030-02-04': '설날 연휴',
+      '2030-02-05': '대체공휴일(설날)',
+      '2030-03-01': '삼일절',
+      '2030-05-05': '어린이날',
+      '2030-05-06': '대체공휴일(어린이날)',
+      '2030-05-09': '부처님오신날',
+      '2030-06-06': '현충일',
+      '2030-08-15': '광복절',
+      '2030-09-11': '추석 연휴',
+      '2030-09-12': '추석',
+      '2030-09-13': '추석 연휴',
+      '2030-10-03': '개천절',
+      '2030-10-09': '한글날',
+      '2030-12-25': '크리스마스'
+    };
+
+    function getHolidayName(dateStr) {
+      return KR_HOLIDAYS[dateStr] || '';
+    }
 
     function fmtDate(d) {
       const y = d.getFullYear();
@@ -582,7 +695,7 @@
     let editingCatKey = null;
     let editingRoutineId = null;
     let sortMode = 'category';
-    let pendingDrop = null; // { child, target }
+    let pendingDrop = null;
 
     function saveAll() {
       syncCatOrder();
@@ -639,7 +752,6 @@
     function getCatColor(catKey) { return categories[catKey] ? categories[catKey].color : '#ccc'; }
     function getCatName(catKey) { return categories[catKey] ? categories[catKey].name : '기타'; }
 
-    // 특정 날짜의 부모-자식 연결 관계 포함 전체 목록
     function getRefKey(t) {
       return t.isRoutine ? ('routine:' + t.routineId) : ('item:' + t.id);
     }
@@ -675,7 +787,6 @@
       });
       const dayItems = items.filter(i => {
         const endDate = i.end || i.start;
-        // '모든 날(all)'로 루틴/연일 일정 하위에 들어간 경우에도 표시
         if (i.parentRef && i.parentScope === 'all') {
           if (i.parentRef.startsWith('routine:')) return true;
           if (i.parentRef.startsWith('item:')) {
@@ -750,7 +861,6 @@
       const isTargetMulti = !target.isRoutine && target.end && target.end > target.start;
       const isChildMulti = !child.isRoutine && child.end && child.end > child.start;
 
-      // 루틴이나 연일 일정과 관련된 드래그면 동기화 여부 물어보기
       if (target.isRoutine || child.isRoutine || isTargetMulti || isChildMulti) {
         pendingDrop = { child, target };
         document.getElementById('syncChoiceTitle').innerText = '하위 일정 동기화';
@@ -773,7 +883,6 @@
       closeModal('syncChoiceModal');
     }
 
-    // 터치 + 마우스 드래그 앤 드롭 (handle: .drag-handle)
     let activeDrag = null;
     function startDrag(e, t, rowEl) {
       e.stopPropagation();
@@ -867,6 +976,7 @@
         const dObj = parseDate(dStr);
         const dayNum = dObj.getDate();
         const isOtherMonth = !isWeekMode && (dObj.getMonth() !== currentMonth);
+        const isHoliday = !!getHolidayName(dStr);
 
         const dCell = document.createElement('div');
         const tCell = document.createElement('div');
@@ -896,14 +1006,27 @@
           const text = pct === 100 ? '' : pct + '%';
           progressHTML = '<div class="progress-box"><div class="progress-fill">' + fills + '</div><div class="progress-text">' + text + '</div></div>';
         }
-        const numClass = 'day-num' + (dStr === TODAY_STR ? ' today' : '');
+        const numClass = 'day-num' + (dStr === TODAY_STR ? ' today' : '') + (isHoliday ? ' holiday' : '');
         dCell.innerHTML = '<div class="' + numClass + '">' + dayNum + '</div>' + progressHTML;
 
         tCell.className = 'todo-cell' + (isWeekMode ? ' week-mode' : '') + (isOtherMonth ? ' other-month' : '');
         tCell.style.background = bgColor;
         tCell.onclick = dCell.onclick;
 
-        dayTodos.filter(t => t.type !== 'event').forEach(t => {
+        const blockTodos = dayTodos.filter(t => t.type !== 'event').sort((a, b) => {
+          if (sortMode === 'time') {
+            return (a.time || '99:99').localeCompare(b.time || '99:99');
+          } else {
+            const idxA = catOrder.indexOf(a.cat);
+            const idxB = catOrder.indexOf(b.cat);
+            const orderA = idxA === -1 ? 9999 : idxA;
+            const orderB = idxB === -1 ? 9999 : idxB;
+            if (orderA !== orderB) return orderA - orderB;
+            return (a.time || '99:99').localeCompare(b.time || '99:99');
+          }
+        });
+
+        blockTodos.forEach(t => {
           const b = document.createElement('div');
           b.className = 'todo-block' + (t.done ? ' done' : '');
           if (t.done) b.style.background = getCatColor(t.cat);
@@ -1069,8 +1192,19 @@
       closePanelBtn.style.display = viewMode === 'month' ? 'inline-block' : 'none';
 
       const selObj = parseDate(selectedDateStr);
-      document.getElementById('panelTitle').innerText =
-        (selObj.getMonth() + 1) + '월 ' + selObj.getDate() + '일';
+      const panelTitleEl = document.getElementById('panelTitle');
+      const panelHolidayEl = document.getElementById('panelHolidayName');
+      const hName = getHolidayName(selectedDateStr);
+
+      panelTitleEl.innerText = (selObj.getMonth() + 1) + '월 ' + selObj.getDate() + '일';
+      if (hName) {
+        panelTitleEl.classList.add('holiday');
+        panelHolidayEl.innerText = hName;
+      } else {
+        panelTitleEl.classList.remove('holiday');
+        panelHolidayEl.innerText = '';
+      }
+
       document.getElementById('sortToggleBtn').innerText =
         sortMode === 'category' ? '📂 카테고리순' : '⏰ 시간순';
 
@@ -1222,9 +1356,11 @@
       const dateSec = document.getElementById('editDateSection');
       if (t.isRoutine) {
         dateSec.style.display = 'none';
+        document.getElementById('editMoveBtn').style.display = 'none';
         document.getElementById('editDelBtn').style.display = 'none';
       } else {
         dateSec.style.display = 'block';
+        document.getElementById('editMoveBtn').style.display = 'block';
         document.getElementById('editDelBtn').style.display = 'block';
         const endVal = t.end || t.start;
         const isMulti = endVal > t.start;
@@ -1276,6 +1412,55 @@
         }
       }
       closeModal('editModal');
+      render();
+      saveAll();
+    }
+
+    function openMoveDateModal() {
+      if (!editingItem || editingItem.isRoutine) return;
+      const nextDay = fmtDate(addDays(parseDate(editingItem.start), 1));
+      document.getElementById('moveTargetDate').value = nextDay;
+      document.getElementById('moveDateModal').classList.add('open');
+    }
+
+    function moveItemToTomorrow() {
+      if (!editingItem || editingItem.isRoutine) return;
+      const base = selectedDateStr || editingItem.start;
+      const tomorrow = fmtDate(addDays(parseDate(base), 1));
+      document.getElementById('moveTargetDate').value = tomorrow;
+      confirmMoveItem();
+    }
+
+    function confirmMoveItem() {
+      if (!editingItem || editingItem.isRoutine) return;
+      const newStart = document.getElementById('moveTargetDate').value;
+      if (!newStart) return;
+
+      const target = items.find(i => i.id === editingItem.id);
+      if (target) {
+        const oldStart = parseDate(target.start);
+        const oldEnd = parseDate(target.end || target.start);
+        const diffDays = Math.round((oldEnd - oldStart) / (1000 * 60 * 60 * 24));
+        const newEnd = fmtDate(addDays(parseDate(newStart), Math.max(0, diffDays)));
+
+        target.start = newStart;
+        target.end = newEnd;
+        target.done = false;
+        if (target.parentScope === 'today' && target.parentDate) {
+          target.parentDate = newStart;
+        }
+      }
+
+      closeModal('moveDateModal');
+      closeModal('editModal');
+      selectedDateStr = newStart;
+      const selObj = parseDate(newStart);
+      if (viewMode === 'week') {
+        weekStart = addDays(selObj, -selObj.getDay());
+      } else {
+        currentYear = selObj.getFullYear();
+        currentMonth = selObj.getMonth();
+      }
       render();
       saveAll();
     }
