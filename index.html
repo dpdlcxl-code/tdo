@@ -13,6 +13,22 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #fafafa; color: #333; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 50px; }
 
+    .install-banner {
+      display: none; justify-content: space-between; align-items: center; gap: 8px;
+      background: #1f2937; color: #fff; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner-text { font-size: 12px; font-weight: 600; line-height: 1.3; }
+    .install-banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-install {
+      background: #fff; color: #1f2937; border: none; font-size: 11px; font-weight: 700;
+      padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-install-close {
+      background: transparent; color: #9ca3af; border: none; font-size: 14px;
+      padding: 4px 6px; cursor: pointer;
+    }
+
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 4px; }
     .header-left { display: flex; align-items: center; gap: 5px; }
     .header h2 { font-size: 16px; font-weight: 700; color: #222; white-space: nowrap; }
@@ -261,6 +277,15 @@
   </style>
 </head>
 <body>
+  <!-- 홈 화면 추가 배너 (이미 앱으로 실행 중이면 자동 숨김) -->
+  <div class="install-banner" id="installBanner">
+    <div class="install-banner-text">📲 홈 화면에 추가해서 앱처럼 써보세요</div>
+    <div class="install-banner-btns">
+      <button class="btn-install" onclick="handleInstallClick()">홈 화면에 추가</button>
+      <button class="btn-install-close" onclick="dismissInstallBanner()">✕</button>
+    </div>
+  </div>
+
   <div class="header">
     <div class="header-left">
       <button class="nav-btn" onclick="movePeriod(-1)">&lt;</button>
@@ -302,12 +327,23 @@
     <div class="mood-section">
       <div class="mood-label">
         <span class="mood-title-btn" onclick="openMoodLabelModal()">
-          <span id="moodLabelText">오늘의 기분</span>
+          <span id="moodLabelText">Today is...</span>
           <span style="font-size:11px; color:#999;">✏️</span>
         </span>
         <span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
       </div>
       <div class="mood-row" id="moodRow"></div>
+    </div>
+  </div>
+
+  <!-- iOS / 수동 홈 화면 추가 안내 모달 -->
+  <div class="modal-bg" id="installGuideModal" style="z-index: 300;">
+    <div class="modal" style="max-width: 320px;">
+      <h4 style="margin-bottom: 8px;">홈 화면에 추가하는 방법</h4>
+      <div id="installGuideText" style="font-size: 13px; color: #444; line-height: 1.6;"></div>
+      <div class="modal-btns">
+        <button class="btn-save" onclick="closeModal('installGuideModal')">확인</button>
+      </div>
     </div>
   </div>
 
@@ -515,9 +551,59 @@
   <script>
     const STORAGE_KEY = 'tdo_web_v1';
 
+    // ===== 홈 화면에 추가 (Android 자동 설치 + iOS 안내) =====
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const installBanner = document.getElementById('installBanner');
+
+    function initInstallBanner() {
+      if (isStandalone) return;
+      if (localStorage.getItem('tdo_install_dismissed') === '1') return;
+      installBanner.classList.add('show');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) installBanner.classList.add('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      installBanner.classList.remove('show');
+    });
+
+    function dismissInstallBanner() {
+      installBanner.classList.remove('show');
+      localStorage.setItem('tdo_install_dismissed', '1');
+    }
+
+    async function handleInstallClick() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installBanner.classList.remove('show');
+        deferredPrompt = null;
+        return;
+      }
+      const guideText = document.getElementById('installGuideText');
+      if (isIOS) {
+        guideText.innerHTML =
+          '1. Safari 화면 아래의 <strong>공유 버튼(□↑)</strong>을 누르세요.<br/>' +
+          '2. 아래로 내려 <strong>홈 화면에 추가</strong>를 선택하세요.<br/>' +
+          '3. 오른쪽 위 <strong>추가</strong>를 누르면 완료!';
+      } else {
+        guideText.innerHTML =
+          '1. 브라우저 오른쪽 위의 <strong>메뉴(⋮)</strong>를 누르세요.<br/>' +
+          '2. <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 누르면 완료!';
+      }
+      document.getElementById('installGuideModal').classList.add('open');
+    }
+    initInstallBanner();
+
     // 2026~2030년 대한민국 공휴일 (대체공휴일 포함)
     const KR_HOLIDAYS = {
-      // 2026년
       '2026-01-01': '신정',
       '2026-02-16': '설날 연휴',
       '2026-02-17': '설날',
@@ -538,7 +624,6 @@
       '2026-10-05': '대체공휴일(개천절)',
       '2026-10-09': '한글날',
       '2026-12-25': '크리스마스',
-      // 2027년
       '2027-01-01': '신정',
       '2027-02-06': '설날 연휴',
       '2027-02-07': '설날',
@@ -559,7 +644,6 @@
       '2027-10-11': '대체공휴일(한글날)',
       '2027-12-25': '크리스마스',
       '2027-12-27': '대체공휴일(크리스마스)',
-      // 2028년
       '2028-01-01': '신정',
       '2028-01-26': '설날 연휴',
       '2028-01-27': '설날',
@@ -576,7 +660,6 @@
       '2028-10-05': '대체공휴일(추석)',
       '2028-10-09': '한글날',
       '2028-12-25': '크리스마스',
-      // 2029년
       '2029-01-01': '신정',
       '2029-02-12': '설날 연휴',
       '2029-02-13': '설날',
@@ -595,7 +678,6 @@
       '2029-10-03': '개천절',
       '2029-10-09': '한글날',
       '2029-12-25': '크리스마스',
-      // 2030년
       '2030-01-01': '신정',
       '2030-02-02': '설날 연휴',
       '2030-02-03': '설날',
@@ -615,9 +697,7 @@
       '2030-12-25': '크리스마스'
     };
 
-    function getHolidayName(dateStr) {
-      return KR_HOLIDAYS[dateStr] || '';
-    }
+    function getHolidayName(dateStr) { return KR_HOLIDAYS[dateStr] || ''; }
 
     function fmtDate(d) {
       const y = d.getFullYear();
@@ -673,7 +753,7 @@
       ],
       routineStates: {},
       moods: {},
-      moodLabel: 'Today is...'
+      moodLabel: '오늘의 기분'
     };
 
     let loaded = null;
@@ -791,7 +871,7 @@
       return true;
     }
 
-        function getTodosForDate(dateStr) {
+    function getTodosForDate(dateStr) {
       const rTodos = routines
         .filter(r => isRoutineActiveOnDate(r, dateStr))
         .map(r => {
@@ -1315,7 +1395,7 @@
       }
     }
 
-        function toggleDone(t) {
+    function toggleDone(t) {
       if (t.isRoutine) {
         if (!routineStates[t.id]) routineStates[t.id] = {};
         routineStates[t.id].done = !t.done;
