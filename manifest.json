@@ -1,0 +1,15 @@
+{
+  "name": "TDO",
+  "short_name": "TDO",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#fafafa",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2387/2387679.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
