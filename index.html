@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+  <link rel="manifest" href="manifest.json" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -237,7 +238,9 @@
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
       padding: 8px 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
     }
-    .cat-row-main { flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0; }
+    .cat-row-main { flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0; min-width: 0; }
+    .routine-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .routine-sub { font-size: 10px; color: #888; }
     .cat-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .btn-order {
       background: #fff; border: 1px solid #ddd; color: #555; border-radius: 6px;
@@ -248,12 +251,13 @@
     .cat-edit-box {
       background: #f1f5f9; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0;
     }
-    .cat-edit-box input[type="time"], .cat-edit-box select {
+    .cat-edit-box input[type="time"], .cat-edit-box input[type="date"], .cat-edit-box select {
       -webkit-appearance: none; appearance: none; background-color: #fff; color: #333;
       min-width: 0; max-width: 100%; min-height: 36px;
     }
+    .mini-label { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-bottom: 3px; }
     .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
-    .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -474,7 +478,7 @@
   <div class="modal-bg" id="routineModal">
     <div class="modal">
       <h4>매일 루틴 관리</h4>
-      <p style="font-size:11px; color:#888; margin-bottom:10px;">루틴을 누르면 이름, 시간, 카테고리를 수정할 수 있어요.</p>
+      <p style="font-size:11px; color:#888; margin-bottom:10px;">루틴을 누르면 이름·시간·카테고리·시작일·종료일을 수정할 수 있어요.</p>
       <div id="routineList"></div>
       <hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
       <div class="field">
@@ -489,6 +493,16 @@
         <div style="flex:1; min-width:0;">
           <label>매일 시간</label>
           <input type="time" id="newRoutineTime" value="19:00" />
+        </div>
+      </div>
+      <div class="field" style="display:flex; gap:8px;">
+        <div style="flex:1; min-width:0;">
+          <label>시작일 (선택)</label>
+          <input type="date" id="newRoutineStart" />
+        </div>
+        <div style="flex:1; min-width:0;">
+          <label>종료일 (선택)</label>
+          <input type="date" id="newRoutineEnd" />
         </div>
       </div>
       <div class="modal-btns">
@@ -647,8 +661,8 @@
       },
       catOrder: ['brown', 'blue', 'yellow', 'purple'],
       routines: [
-        { id: 'r1', title: '아침약', cat: 'brown', time: '07:00' },
-        { id: 'r2', title: '점심약', cat: 'brown', time: '11:00' }
+        { id: 'r1', title: '아침약', cat: 'brown', time: '07:00', startDate: '', endDate: '' },
+        { id: 'r2', title: '점심약', cat: 'brown', time: '11:00', startDate: '', endDate: '' }
       ],
       items: [
         { id: 1, title: '제주', cat: 'purple', type: 'event', start: '2026-12-27', end: '2026-12-28', time: '', memo: '', done: false },
@@ -771,24 +785,36 @@
       }
     }
 
+    function isRoutineActiveOnDate(r, dateStr) {
+      if (r.startDate && dateStr < r.startDate) return false;
+      if (r.endDate && dateStr > r.endDate) return false;
+      return true;
+    }
+
     function getTodosForDate(dateStr) {
-      const rTodos = routines.map(r => {
-        const key = dateStr + '_' + r.id;
-        const st = routineStates[key] || {};
-        return {
-          id: key, isRoutine: true, routineId: r.id,
-          title: st.title !== undefined ? st.title : r.title,
-          cat: st.cat !== undefined ? st.cat : r.cat,
-          type: 'todo', start: dateStr, end: dateStr,
-          time: st.time !== undefined ? st.time : r.time,
-          memo: st.memo || '',
-          done: !!st.done
-        };
-      });
+      const rTodos = routines
+        .filter(r => isRoutineActiveOnDate(r, dateStr))
+        .map(r => {
+          const key = dateStr + '_' + r.id;
+          const st = routineStates[key] || {};
+          return {
+            id: key, isRoutine: true, routineId: r.id,
+            title: st.title !== undefined ? st.title : r.title,
+            cat: st.cat !== undefined ? st.cat : r.cat,
+            type: 'todo', start: dateStr, end: dateStr,
+            time: st.time !== undefined ? st.time : r.time,
+            memo: st.memo || '',
+            done: !!st.done
+          };
+        });
       const dayItems = items.filter(i => {
         const endDate = i.end || i.start;
         if (i.parentRef && i.parentScope === 'all') {
-          if (i.parentRef.startsWith('routine:')) return true;
+          if (i.parentRef.startsWith('routine:')) {
+            const rId = i.parentRef.split(':')[1];
+            const pRoutine = routines.find(x => x.id === rId);
+            if (pRoutine && isRoutineActiveOnDate(pRoutine, dateStr)) return true;
+          }
           if (i.parentRef.startsWith('item:')) {
             const pId = Number(i.parentRef.split(':')[1]);
             const pItem = items.find(x => x.id === pId);
@@ -1611,8 +1637,16 @@
     function openRoutineModal() {
       editingRoutineId = null;
       fillCatSelect('newRoutineCat');
+      document.getElementById('newRoutineStart').value = '';
+      document.getElementById('newRoutineEnd').value = '';
       renderRoutines();
       document.getElementById('routineModal').classList.add('open');
+    }
+    function formatRoutineRange(r) {
+      if (r.startDate && r.endDate) return r.startDate + ' ~ ' + r.endDate;
+      if (r.startDate) return r.startDate + ' ~ 계속';
+      if (r.endDate) return '~ ' + r.endDate + ' 까지';
+      return '매일 계속';
     }
     function renderRoutines() {
       syncCatOrder();
@@ -1651,6 +1685,36 @@
           subRow.appendChild(catSelect);
           subRow.appendChild(timeInput);
 
+          const dateRow = document.createElement('div');
+          dateRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+
+          const startWrap = document.createElement('div');
+          startWrap.style.cssText = 'flex:1; min-width:0;';
+          const startLabel = document.createElement('span');
+          startLabel.className = 'mini-label';
+          startLabel.innerText = '시작일 (선택)';
+          const startInput = document.createElement('input');
+          startInput.type = 'date';
+          startInput.value = r.startDate || '';
+          startInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
+          startWrap.appendChild(startLabel);
+          startWrap.appendChild(startInput);
+
+          const endWrap = document.createElement('div');
+          endWrap.style.cssText = 'flex:1; min-width:0;';
+          const endLabel = document.createElement('span');
+          endLabel.className = 'mini-label';
+          endLabel.innerText = '종료일 (선택)';
+          const endInput = document.createElement('input');
+          endInput.type = 'date';
+          endInput.value = r.endDate || '';
+          endInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
+          endWrap.appendChild(endLabel);
+          endWrap.appendChild(endInput);
+
+          dateRow.appendChild(startWrap);
+          dateRow.appendChild(endWrap);
+
           const btnsRow = document.createElement('div');
           btnsRow.style.cssText = 'display:flex; gap:6px;';
 
@@ -1665,9 +1729,13 @@
           saveBtn.onclick = () => {
             const newTitle = titleInput.value.trim();
             if (!newTitle) return;
+            const s = startInput.value || '';
+            const e = endInput.value || '';
             r.title = newTitle;
             r.cat = catSelect.value;
             r.time = timeInput.value;
+            r.startDate = s;
+            r.endDate = (s && e && e < s) ? s : e;
             editingRoutineId = null;
             renderRoutines();
             render();
@@ -1678,6 +1746,7 @@
           btnsRow.appendChild(saveBtn);
           editBox.appendChild(titleInput);
           editBox.appendChild(subRow);
+          editBox.appendChild(dateRow);
           editBox.appendChild(btnsRow);
           rList.appendChild(editBox);
           return;
@@ -1691,7 +1760,10 @@
         main.onclick = () => { editingRoutineId = r.id; renderRoutines(); };
         main.innerHTML =
           '<span class="color-dot" style="background:' + getCatColor(r.cat) + ';"></span>' +
-          '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>';
+          '<div class="routine-info">' +
+            '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>' +
+            '<span class="routine-sub">📅 ' + formatRoutineRange(r) + '</span>' +
+          '</div>';
 
         const del = document.createElement('button');
         del.className = 'btn-del';
@@ -1713,9 +1785,14 @@
       const title = document.getElementById('newRoutineTitle').value.trim();
       const cat = document.getElementById('newRoutineCat').value;
       const time = document.getElementById('newRoutineTime').value;
+      const startDate = document.getElementById('newRoutineStart').value || '';
+      const rawEnd = document.getElementById('newRoutineEnd').value || '';
+      const endDate = (startDate && rawEnd && rawEnd < startDate) ? startDate : rawEnd;
       if (!title) return;
-      routines.push({ id: 'r' + Date.now(), title, cat, time });
+      routines.push({ id: 'r' + Date.now(), title, cat, time, startDate, endDate });
       document.getElementById('newRoutineTitle').value = '';
+      document.getElementById('newRoutineStart').value = '';
+      document.getElementById('newRoutineEnd').value = '';
       renderRoutines();
       render();
       saveAll();
