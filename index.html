@@ -383,10 +383,11 @@
     </div>
   </div>
 
-  <!-- 루틴 관리 모달 -->
+  <!-- 루틴 관리 모달 (눌러서 이름/시간/카테고리 수정 포함) -->
   <div class="modal-bg" id="routineModal">
     <div class="modal">
       <h4>매일 루틴 관리</h4>
+      <p style="font-size:11px; color:#888; margin-bottom:10px;">루틴을 누르면 이름, 시간, 카테고리를 수정할 수 있어요.</p>
       <div id="routineList"></div>
       <hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
       <div class="field">
@@ -496,6 +497,7 @@
 
     let editingItem = null;
     let editingCatKey = null;
+    let editingRoutineId = null;
     let sortMode = 'category';
 
     function saveAll() {
@@ -790,7 +792,6 @@
           list.appendChild(groupDiv);
         });
 
-        // 카테고리가 삭제되었거나 누락된 일정이 있어도 사라지지 않도록 '기타'로 표시
         const uncategorized = todayTodos.filter(t => !renderedIds.has(t.id));
         if (uncategorized.length > 0) {
           const groupDiv = document.createElement('div');
@@ -855,6 +856,7 @@
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
       if (id === 'catModal') editingCatKey = null;
+      if (id === 'routineModal') editingRoutineId = null;
     }
 
     function openAddModal() {
@@ -1123,27 +1125,111 @@
       saveAll();
     }
 
+    // 루틴 관리: 눌러서 이름, 시간, 카테고리 수정
     function openRoutineModal() {
+      editingRoutineId = null;
       fillCatSelect('newRoutineCat');
       renderRoutines();
       document.getElementById('routineModal').classList.add('open');
     }
     function renderRoutines() {
+      syncCatOrder();
       const rList = document.getElementById('routineList');
       rList.innerHTML = '';
+
       routines.forEach(r => {
+        if (editingRoutineId === r.id) {
+          const editBox = document.createElement('div');
+          editBox.className = 'cat-edit-box';
+
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = r.title;
+          titleInput.placeholder = '루틴 이름';
+          titleInput.style.cssText = 'width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; margin-bottom:8px;';
+
+          const subRow = document.createElement('div');
+          subRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+
+          const catSelect = document.createElement('select');
+          catSelect.style.cssText = 'flex:1; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
+          catOrder.forEach(k => {
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.innerText = categories[k].name;
+            if (k === r.cat) opt.selected = true;
+            catSelect.appendChild(opt);
+          });
+
+          const timeInput = document.createElement('input');
+          timeInput.type = 'time';
+          timeInput.value = r.time || '09:00';
+          timeInput.style.cssText = 'flex:1; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
+
+          subRow.appendChild(catSelect);
+          subRow.appendChild(timeInput);
+
+          const btnsRow = document.createElement('div');
+          btnsRow.style.cssText = 'display:flex; gap:6px;';
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.innerText = '취소';
+          cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
+          cancelBtn.onclick = () => {
+            editingRoutineId = null;
+            renderRoutines();
+          };
+
+          const saveBtn = document.createElement('button');
+          saveBtn.innerText = '저장';
+          saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+          saveBtn.onclick = () => {
+            const newTitle = titleInput.value.trim();
+            if (!newTitle) return;
+            r.title = newTitle;
+            r.cat = catSelect.value;
+            r.time = timeInput.value;
+            editingRoutineId = null;
+            renderRoutines();
+            render();
+            saveAll();
+          };
+
+          btnsRow.appendChild(cancelBtn);
+          btnsRow.appendChild(saveBtn);
+
+          editBox.appendChild(titleInput);
+          editBox.appendChild(subRow);
+          editBox.appendChild(btnsRow);
+          rList.appendChild(editBox);
+          return;
+        }
+
         const row = document.createElement('div');
         row.className = 'list-row';
-        row.innerHTML = '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + r.time + ')</span>';
+
+        const main = document.createElement('div');
+        main.className = 'cat-row-main';
+        main.onclick = () => {
+          editingRoutineId = r.id;
+          renderRoutines();
+        };
+        main.innerHTML =
+          '<span class="color-dot" style="background:' + getCatColor(r.cat) + ';"></span>' +
+          '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>';
+
         const del = document.createElement('button');
         del.className = 'btn-del';
         del.innerText = '삭제';
-        del.onclick = () => {
+        del.onclick = (e) => {
+          e.stopPropagation();
           routines = routines.filter(x => x.id !== r.id);
+          if (editingRoutineId === r.id) editingRoutineId = null;
           renderRoutines();
           render();
           saveAll();
         };
+        row.appendChild(main);
         row.appendChild(del);
         rList.appendChild(row);
       });
