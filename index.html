@@ -11,7 +11,7 @@
   <title>TDO</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: #fafafa; color: #333; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 50px; }
+    body { background: #fafafa; color: #333; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 60px; }
 
     .install-banner {
       display: none; justify-content: space-between; align-items: center; gap: 8px;
@@ -208,6 +208,29 @@
     .month-hint { text-align: center; font-size: 12px; color: #999; margin-top: 10px; padding: 8px; }
     .sync-badge { font-size: 10px; color: #4caf50; text-align: right; margin-top: 8px; }
 
+    /* 하단 구석 내 기기 간 연결하기 버튼 */
+    .footer-bar {
+      display: flex; justify-content: flex-end; align-items: center; margin-top: 16px; padding-top: 6px;
+    }
+    .btn-device-link {
+      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+      font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 20px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .btn-device-link:hover { background: #f8fafc; color: #334155; }
+
+    .sync-code-box {
+      background: #f1f5f9; border: 1.5px dashed #94a3b8; border-radius: 10px;
+      padding: 12px; text-align: center; margin-bottom: 10px;
+    }
+    .sync-code-value {
+      font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #1e293b;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: all; -webkit-user-select: all;
+    }
+    .sync-code-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+
     .modal-bg {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
       align-items: center; justify-content: center; z-index: 100; padding: 16px;
@@ -281,7 +304,7 @@
   </style>
 </head>
 <body>
-  <!-- 홈 화면 추가 배너 (이미 앱으로 실행 중이면 자동 숨김) -->
+  <!-- 홈 화면 추가 배너 -->
   <div class="install-banner" id="installBanner">
     <div class="install-banner-text">📲 홈 화면에 추가해서 앱처럼 써보세요</div>
     <div class="install-banner-btns">
@@ -309,7 +332,7 @@
     </div>
     <div id="calendarBody"></div>
   </div>
-  <div class="sync-badge" id="syncBadge">💾 기기에 자동 저장됨</div>
+  <div class="sync-badge" id="syncBadge">☁️ 클라우드 연결 중...</div>
 
   <div class="month-hint" id="monthHint" style="display:none;">날짜를 누르면 그날의 투두리스트가 나타나요 👇</div>
 
@@ -337,6 +360,39 @@
         <span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
       </div>
       <div class="mood-row" id="moodRow"></div>
+    </div>
+  </div>
+
+  <!-- 하단 구석: 내 기기 간 연결하기 버튼 -->
+  <div class="footer-bar">
+    <button class="btn-device-link" onclick="openDeviceLinkModal()">🔗 내 기기 간 연결하기</button>
+  </div>
+
+  <!-- 내 기기 간 연결하기 모달 -->
+  <div class="modal-bg" id="deviceLinkModal" style="z-index: 280;">
+    <div class="modal" style="max-width: 340px;">
+      <h4 style="margin-bottom: 6px;">🔗 내 기기 간 연결하기</h4>
+      <p style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 12px;">
+        다른 기기(아이패드 등)에서 아래 <strong>내 연동 코드</strong>를 입력하면 이 기기와 실시간으로 동기화됩니다.
+      </p>
+
+      <div class="sync-code-box">
+        <div style="font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 4px;">내 연동 코드</div>
+        <div class="sync-code-value" id="mySyncCodeText">TDO-0000-0000</div>
+        <div class="sync-code-sub" id="copyStatusText">복사해서 다른 기기에 붙여넣으세요</div>
+      </div>
+      <button class="btn-move-full" style="margin-bottom: 14px;" onclick="copyMySyncCode()">📋 내 연동 코드 복사하기</button>
+
+      <hr style="border:none; border-top:1px solid #eee; margin: 12px 0;" />
+
+      <div class="field">
+        <label>다른 기기에서 발급받은 코드 입력</label>
+        <input type="text" id="inputSyncCode" placeholder="예: TDO-7K4M-9X2P" autocapitalize="characters" style="text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;" />
+      </div>
+      <div class="modal-btns-col">
+        <button class="btn-accent" onclick="connectWithSyncCode()">이 코드로 연결하기</button>
+        <button class="btn-cancel" onclick="closeModal('deviceLinkModal')">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -552,8 +608,104 @@
     </div>
   </div>
 
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <script>
     const STORAGE_KEY = 'tdo_web_v1';
+    const SYNC_CODE_KEY = 'tdo_sync_code_v1';
+
+    // ===== 기기별 고유 연동 코드 생성 / 조회 =====
+    function generateSyncCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let p1 = '', p2 = '';
+      for (let i = 0; i < 4; i++) {
+        p1 += chars.charAt(Math.floor(Math.random() * chars.length));
+        p2 += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return 'TDO-' + p1 + '-' + p2;
+    }
+
+    function normalizeSyncCode(code) {
+      return (code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    }
+
+    let syncCode = localStorage.getItem(SYNC_CODE_KEY);
+    if (!syncCode) {
+      syncCode = generateSyncCode();
+      localStorage.setItem(SYNC_CODE_KEY, syncCode);
+    }
+
+    // ===== Firebase 설정 =====
+    const firebaseConfig = {
+      apiKey: "AIzaSyDX0d7mg4QZyPpInb4ylQ8JShZKu1-hE1c",
+      authDomain: "tdoconnect-ee90b.firebaseapp.com",
+      projectId: "tdoconnect-ee90b",
+      storageBucket: "tdoconnect-ee90b.firebasestorage.app",
+      messagingSenderId: "55083159670",
+      appId: "1:55083159670:web:8efc7f3a6898defb42cf57"
+    };
+
+    let db = null;
+    let docRef = null;
+    let unsubscribeSnapshot = null;
+    let isRemoteUpdate = false;
+    let lastLocalSaveAt = 0;
+
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      docRef = db.collection('tdo').doc(syncCode);
+    } catch (e) {
+      console.error('Firebase init error:', e);
+    }
+
+    function openDeviceLinkModal() {
+      document.getElementById('mySyncCodeText').innerText = syncCode;
+      document.getElementById('copyStatusText').innerText = '복사해서 다른 기기에 붙여넣으세요';
+      document.getElementById('inputSyncCode').value = '';
+      document.getElementById('deviceLinkModal').classList.add('open');
+    }
+
+    async function copyMySyncCode() {
+      const statusEl = document.getElementById('copyStatusText');
+      try {
+        await navigator.clipboard.writeText(syncCode);
+        statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = syncCode;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
+      }
+    }
+
+    function connectWithSyncCode() {
+      const rawInput = document.getElementById('inputSyncCode').value;
+      const newCode = normalizeSyncCode(rawInput);
+      if (!newCode || newCode.length < 4) {
+        alert('올바른 연동 코드를 입력해주세요. (예: TDO-7K4M-9X2P)');
+        return;
+      }
+      if (newCode === syncCode) {
+        closeModal('deviceLinkModal');
+        return;
+      }
+      syncCode = newCode;
+      localStorage.setItem(SYNC_CODE_KEY, syncCode);
+      lastLocalSaveAt = 0;
+
+      if (db) {
+        docRef = db.collection('tdo').doc(syncCode);
+        setSyncBadge('☁️ ' + syncCode + ' 연결 중...', '#6366f1');
+        startRealtimeSync(true);
+      }
+      closeModal('deviceLinkModal');
+    }
 
     // ===== 홈 화면에 추가 (Android 자동 설치 + iOS 안내) =====
     let deferredPrompt = null;
@@ -795,12 +947,82 @@
     let sortMode = 'category';
     let pendingDrop = null;
 
+    function setSyncBadge(text, color) {
+      const badge = document.getElementById('syncBadge');
+      if (!badge) return;
+      badge.innerText = text;
+      if (color) badge.style.color = color;
+    }
+
+    function applyDataPayload(data) {
+      if (!data) return;
+      if (data.categories && Object.keys(data.categories).length > 0) categories = data.categories;
+      if (Array.isArray(data.catOrder)) catOrder = data.catOrder;
+      if (Array.isArray(data.routines)) routines = data.routines;
+      if (Array.isArray(data.items)) items = data.items;
+      if (data.routineStates && typeof data.routineStates === 'object') routineStates = data.routineStates;
+      if (data.moods && typeof data.moods === 'object') moods = data.moods;
+      if (typeof data.moodLabel === 'string' && data.moodLabel.trim()) moodLabel = data.moodLabel;
+      syncCatOrder();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        categories, catOrder, routines, items, routineStates, moods, moodLabel
+      }));
+    }
+
     function saveAll() {
       syncCatOrder();
-      const payload = { categories, catOrder, routines, items, routineStates, moods, moodLabel };
+      lastLocalSaveAt = Date.now();
+      const payload = {
+        categories, catOrder, routines, items, routineStates, moods, moodLabel,
+        updatedAt: lastLocalSaveAt
+      };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      const badge = document.getElementById('syncBadge');
-      badge.innerText = '💾 자동 저장됨 (' + new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) + ')';
+      const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+
+      if (docRef && !isRemoteUpdate) {
+        setSyncBadge('☁️ 동기화 저장 중...', '#6366f1');
+        docRef.set(payload).then(() => {
+          setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
+        }).catch(err => {
+          console.error('Firestore save error:', err);
+          setSyncBadge('⚠️ 오프라인 (기기에 저장됨 ' + tStr + ')', '#f59e0b');
+        });
+      } else {
+        setSyncBadge('💾 기기에 저장됨 (' + tStr + ')', '#4caf50');
+      }
+    }
+
+    function startRealtimeSync(isManualSwitch) {
+      if (!docRef) {
+        setSyncBadge('💾 기기에 자동 저장됨', '#4caf50');
+        return;
+      }
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      unsubscribeSnapshot = docRef.onSnapshot((snap) => {
+        if (!snap.exists) {
+          if (isManualSwitch) {
+            alert('아직 저장된 데이터가 없는 코드입니다. 현재 기기의 일정을 이 코드로 새로 저장할게요!');
+          }
+          saveAll();
+          return;
+        }
+        const remote = snap.data();
+        if (!isManualSwitch && remote && remote.updatedAt && remote.updatedAt < lastLocalSaveAt) {
+          return;
+        }
+        isRemoteUpdate = true;
+        applyDataPayload(remote);
+        render();
+        isRemoteUpdate = false;
+        const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+        setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
+      }, (err) => {
+        console.error('Firestore listen error:', err);
+        setSyncBadge('⚠️ 동기화 연결 실패 (로컬 저장 사용 중)', '#e53935');
+      });
     }
 
     function openMoodLabelModal() {
@@ -1929,7 +2151,7 @@
     }
 
     render();
-    saveAll();
+    startRealtimeSync(false);
   </script>
 </body>
 </html>
