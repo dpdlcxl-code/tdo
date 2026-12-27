@@ -38,15 +38,26 @@
     .weekdays div:last-child { color: #64b5f6; }
 
     .cal-wrap { background: #fff; border-radius: 14px; padding: 8px 4px; border: 1px solid #efefef; }
-    .week-block { margin-bottom: 6px; border-bottom: 1px solid #f4f4f4; padding-bottom: 4px; }
+    .week-block { position: relative; margin-bottom: 6px; border-bottom: 1px solid #f4f4f4; padding-bottom: 4px; }
     .week-block:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+
+    /* 선택된 날짜의 끊기지 않는 전체 외곽선 */
+    .day-sel-overlay {
+      position: absolute;
+      top: 0;
+      bottom: 4px;
+      border: 1.5px solid #555;
+      border-radius: 8px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .week-block:last-child .day-sel-overlay { bottom: 0; }
 
     .date-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 2px; }
     .date-top-cell {
-      padding: 3px 2px; display: flex; align-items: center; gap: 2px; cursor: pointer;
-      border-radius: 6px 6px 0 0; border: 1.5px solid transparent; border-bottom: none; transition: background 0.2s;
+      padding: 4px 3px 3px 3px; display: flex; align-items: center; gap: 2px; cursor: pointer;
+      border-radius: 6px 6px 0 0; transition: background 0.2s;
     }
-    .date-top-cell.selected { border-color: #555; }
     .date-top-cell.other-month { opacity: 0.3; }
     .day-num { font-size: 11px; font-weight: 700; }
     .day-num.today { color: #fff; background: #333; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
@@ -59,23 +70,25 @@
     .progress-text { position: relative; z-index: 2; font-size: 8px; font-weight: 700; color: #444; }
 
     .event-layer {
+      position: relative;
+      z-index: 2;
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0;
       margin: 2px 0 3px 0; min-height: 16px;
     }
     .event-bar-span {
-      font-size: 9px; font-weight: 600; color: #fff; padding: 1px 5px; border-radius: 4px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; line-height: 13px; margin: 0 1px;
+      font-size: 9px; font-weight: 600; color: #fff; padding: 1px 6px; border-radius: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; line-height: 13px;
+      margin: 0 3px;
     }
     .event-bar-span.done { color: #fff; opacity: 1; }
     .event-bar-span.pending { opacity: 0.65; }
 
     .todo-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
     .todo-cell {
-      padding: 2px 2px; min-height: 54px; display: flex; flex-direction: column; gap: 2px;
-      cursor: pointer; border-radius: 0 0 6px 6px; border: 1.5px solid transparent; border-top: none; transition: background 0.2s;
+      padding: 2px 3px 4px 3px; min-height: 54px; display: flex; flex-direction: column; gap: 2px;
+      cursor: pointer; border-radius: 0 0 6px 6px; transition: background 0.2s;
     }
     .todo-cell.week-mode { min-height: 68px; }
-    .todo-cell.selected { border-color: #555; }
     .todo-cell.other-month { opacity: 0.3; }
     .todo-block {
       font-size: 9px; padding: 1.5px 3px; border-radius: 4px;
@@ -100,7 +113,7 @@
     }
 
     .cat-group { margin-bottom: 12px; }
-    .cat-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #666; }
+    .cat-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #666; user-select: none; }
 
     .todo-item {
       display: flex; align-items: center; gap: 10px; padding: 9px 10px;
@@ -119,7 +132,12 @@
     .span-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #eee; color: #666; font-weight: 600; }
 
     .mood-section { margin-top: 16px; border-top: 1px solid #eee; padding-top: 14px; }
-    .mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .mood-title-btn {
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      padding: 2px 6px; margin-left: -6px; border-radius: 6px; transition: background 0.15s;
+    }
+    .mood-title-btn:hover { background: #f3f4f6; }
     .mood-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
     .mood-circle {
       width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
@@ -164,10 +182,25 @@
     .btn-danger { background: #e53935; color: #fff; }
 
     .list-row {
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
       padding: 8px 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
     }
-    .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; }
+    .cat-row-main {
+      flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0;
+    }
+    .cat-row-actions {
+      display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+    }
+    .btn-order {
+      background: #fff; border: 1px solid #ddd; color: #555; border-radius: 6px;
+      width: 24px; height: 24px; font-size: 11px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-order:disabled { opacity: 0.3; cursor: default; }
+    .cat-edit-box {
+      background: #f1f5f9; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0;
+    }
+    .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
     .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
   </style>
 </head>
@@ -208,10 +241,28 @@
 
     <div class="mood-section">
       <div class="mood-label">
-        <span>오늘의 기분</span>
+        <span class="mood-title-btn" onclick="openMoodLabelModal()">
+          <span id="moodLabelText">오늘의 기분</span>
+          <span style="font-size:11px; color:#999;">✏️</span>
+        </span>
         <span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
       </div>
       <div class="mood-row" id="moodRow"></div>
+    </div>
+  </div>
+
+  <!-- 기분/성취도 라벨 수정 모달 -->
+  <div class="modal-bg" id="moodLabelModal">
+    <div class="modal" style="max-width: 320px;">
+      <h4>항목 이름 수정</h4>
+      <div class="field">
+        <label>원하는 이름으로 바꿔보세요</label>
+        <input type="text" id="editMoodLabelInput" placeholder="예: 오늘의 성취도, 집중도, 컨디션" />
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeModal('moodLabelModal')">취소</button>
+        <button class="btn-save" onclick="saveMoodLabel()">저장</button>
+      </div>
     </div>
   </div>
 
@@ -308,10 +359,11 @@
     </div>
   </div>
 
-  <!-- 카테고리 설정 모달 -->
+  <!-- 카테고리 설정 모달 (순서 변경 + 눌러서 이름/색상 수정) -->
   <div class="modal-bg" id="catModal">
     <div class="modal">
       <h4>카테고리 설정</h4>
+      <p style="font-size:11px; color:#888; margin-bottom:10px;">카테고리를 누르면 이름과 색상을 수정할 수 있어요.</p>
       <div id="catList"></div>
       <hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
       <div class="field" style="display:flex; gap:8px; align-items:flex-end;">
@@ -397,6 +449,7 @@
         yellow: { name: '약속', color: '#FDE68A' },
         purple: { name: '여행', color: '#C4B5FD' }
       },
+      catOrder: ['brown', 'blue', 'yellow', 'purple'],
       routines: [
         { id: 'r1', title: '아침약', cat: 'brown', time: '07:00' },
         { id: 'r2', title: '점심약', cat: 'brown', time: '11:00' }
@@ -407,7 +460,8 @@
         { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false }
       ],
       routineStates: {},
-      moods: {}
+      moods: {},
+      moodLabel: '오늘의 기분'
     };
 
     let loaded = null;
@@ -416,11 +470,24 @@
       if (raw) loaded = JSON.parse(raw);
     } catch (e) {}
 
-    let categories = (loaded && loaded.categories) ? loaded.categories : defaultData.categories;
+    let categories = (loaded && loaded.categories && Object.keys(loaded.categories).length > 0)
+      ? loaded.categories
+      : defaultData.categories;
+    let catOrder = (loaded && Array.isArray(loaded.catOrder)) ? loaded.catOrder : Object.keys(categories);
     let routines = (loaded && loaded.routines) ? loaded.routines : defaultData.routines;
     let items = (loaded && loaded.items) ? loaded.items : defaultData.items;
     let routineStates = (loaded && loaded.routineStates) ? loaded.routineStates : defaultData.routineStates;
     let moods = (loaded && loaded.moods) ? loaded.moods : defaultData.moods;
+    let moodLabel = (loaded && loaded.moodLabel) ? loaded.moodLabel : defaultData.moodLabel;
+
+    function syncCatOrder() {
+      if (!Array.isArray(catOrder)) catOrder = [];
+      catOrder = catOrder.filter(k => categories && categories[k]);
+      Object.keys(categories).forEach(k => {
+        if (!catOrder.includes(k)) catOrder.push(k);
+      });
+    }
+    syncCatOrder();
 
     const moodColors = [
       '#A8D0F0', '#B3D7EC', '#BEDEE8', '#C9E5E4', '#D4ECE0',
@@ -428,13 +495,28 @@
     ];
 
     let editingItem = null;
+    let editingCatKey = null;
     let sortMode = 'category';
 
     function saveAll() {
-      const payload = { categories, routines, items, routineStates, moods };
+      syncCatOrder();
+      const payload = { categories, catOrder, routines, items, routineStates, moods, moodLabel };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       const badge = document.getElementById('syncBadge');
       badge.innerText = '💾 자동 저장됨 (' + new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) + ')';
+    }
+
+    function openMoodLabelModal() {
+      document.getElementById('editMoodLabelInput').value = moodLabel;
+      document.getElementById('moodLabelModal').classList.add('open');
+      setTimeout(() => document.getElementById('editMoodLabelInput').focus(), 100);
+    }
+    function saveMoodLabel() {
+      const val = document.getElementById('editMoodLabelInput').value.trim();
+      if (val) moodLabel = val;
+      closeModal('moodLabelModal');
+      render();
+      saveAll();
     }
 
     function toggleViewMode() {
@@ -506,6 +588,15 @@
       const weekDates = [];
       for (let i = 0; i < 7; i++) weekDates.push(fmtDate(addDays(wStartDate, i)));
 
+      const selColIdx = selectedDateStr ? weekDates.indexOf(selectedDateStr) : -1;
+      if (selColIdx !== -1) {
+        const overlay = document.createElement('div');
+        overlay.className = 'day-sel-overlay';
+        overlay.style.left = (selColIdx * (100 / 7)) + '%';
+        overlay.style.width = (100 / 7) + '%';
+        weekBlock.appendChild(overlay);
+      }
+
       weekDates.forEach(dStr => {
         const dObj = parseDate(dStr);
         const dayNum = dObj.getDate();
@@ -522,9 +613,7 @@
         const dayMood = moods[dStr];
         const bgColor = dayMood ? moodColors[dayMood - 1] + '55' : 'transparent';
 
-        dCell.className = 'date-top-cell' +
-          (dStr === selectedDateStr ? ' selected' : '') +
-          (isOtherMonth ? ' other-month' : '');
+        dCell.className = 'date-top-cell' + (isOtherMonth ? ' other-month' : '');
         dCell.style.background = bgColor;
         dCell.onclick = () => {
           if (viewMode === 'month' && selectedDateStr === dStr) selectedDateStr = null;
@@ -546,7 +635,6 @@
 
         tCell.className = 'todo-cell' +
           (isWeekMode ? ' week-mode' : '') +
-          (dStr === selectedDateStr ? ' selected' : '') +
           (isOtherMonth ? ' other-month' : '');
         tCell.style.background = bgColor;
         tCell.onclick = dCell.onclick;
@@ -627,6 +715,7 @@
     }
 
     function render() {
+      syncCatOrder();
       const calBody = document.getElementById('calendarBody');
       calBody.innerHTML = '';
 
@@ -681,7 +770,9 @@
       if (todayTodos.length === 0) {
         list.innerHTML = '<div style="font-size:13px; color:#aaa; padding:10px 0;">등록된 일정이 없어요.</div>';
       } else if (sortMode === 'category') {
-        Object.keys(categories).forEach(catKey => {
+        const renderedIds = new Set();
+
+        catOrder.forEach(catKey => {
           const groupTodos = todayTodos.filter(t => t.cat === catKey);
           if (groupTodos.length === 0) return;
 
@@ -689,17 +780,34 @@
           groupDiv.className = 'cat-group';
           const titleDiv = document.createElement('div');
           titleDiv.className = 'cat-title';
-          titleDiv.innerHTML = '- ' + categories[catKey].name;
+          titleDiv.innerText = '- ' + categories[catKey].name;
           groupDiv.appendChild(titleDiv);
 
-          groupTodos.forEach(t => groupDiv.appendChild(buildTodoRowEl(t, false)));
+          groupTodos.forEach(t => {
+            renderedIds.add(t.id);
+            groupDiv.appendChild(buildTodoRowEl(t, false));
+          });
           list.appendChild(groupDiv);
         });
+
+        // 카테고리가 삭제되었거나 누락된 일정이 있어도 사라지지 않도록 '기타'로 표시
+        const uncategorized = todayTodos.filter(t => !renderedIds.has(t.id));
+        if (uncategorized.length > 0) {
+          const groupDiv = document.createElement('div');
+          groupDiv.className = 'cat-group';
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'cat-title';
+          titleDiv.innerText = '- 기타';
+          groupDiv.appendChild(titleDiv);
+          uncategorized.forEach(t => groupDiv.appendChild(buildTodoRowEl(t, false)));
+          list.appendChild(groupDiv);
+        }
       } else {
         const sorted = [...todayTodos].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
         sorted.forEach(t => list.appendChild(buildTodoRowEl(t, true)));
       }
 
+      document.getElementById('moodLabelText').innerText = moodLabel;
       const moodRow = document.getElementById('moodRow');
       moodRow.innerHTML = '';
       const currentMood = moods[selectedDateStr] || null;
@@ -733,9 +841,10 @@
     }
 
     function fillCatSelect(selectId) {
+      syncCatOrder();
       const sel = document.getElementById(selectId);
       sel.innerHTML = '';
-      Object.keys(categories).forEach(k => {
+      catOrder.forEach(k => {
         const opt = document.createElement('option');
         opt.value = k;
         opt.innerText = categories[k].name;
@@ -743,7 +852,10 @@
       });
     }
 
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'catModal') editingCatKey = null;
+    }
 
     function openAddModal() {
       fillCatSelect('addCat');
@@ -867,24 +979,134 @@
       saveAll();
     }
 
-    function openCatModal() { renderCats(); document.getElementById('catModal').classList.add('open'); }
+    function openCatModal() {
+      editingCatKey = null;
+      renderCats();
+      document.getElementById('catModal').classList.add('open');
+    }
+    function moveCategoryOrder(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= catOrder.length) return;
+      const temp = catOrder[idx];
+      catOrder[idx] = catOrder[targetIdx];
+      catOrder[targetIdx] = temp;
+      renderCats();
+      render();
+      saveAll();
+    }
     function renderCats() {
+      syncCatOrder();
       const cList = document.getElementById('catList');
       cList.innerHTML = '';
-      Object.keys(categories).forEach(k => {
+
+      catOrder.forEach((k, idx) => {
+        const cat = categories[k];
+
+        if (editingCatKey === k) {
+          const editBox = document.createElement('div');
+          editBox.className = 'cat-edit-box';
+
+          const inputsRow = document.createElement('div');
+          inputsRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:8px;';
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.value = cat.name;
+          nameInput.style.cssText = 'flex:1; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;';
+
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.value = cat.color;
+          colorInput.style.cssText = 'width:42px; height:34px; padding:2px; border:1px solid #cbd5e1; border-radius:8px;';
+
+          inputsRow.appendChild(nameInput);
+          inputsRow.appendChild(colorInput);
+
+          const btnsRow = document.createElement('div');
+          btnsRow.style.cssText = 'display:flex; gap:6px;';
+
+          const cancelBtn = document.createElement('button');
+          cancelBtn.innerText = '취소';
+          cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
+          cancelBtn.onclick = () => {
+            editingCatKey = null;
+            renderCats();
+          };
+
+          const saveBtn = document.createElement('button');
+          saveBtn.innerText = '저장';
+          saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+          saveBtn.onclick = () => {
+            const newName = nameInput.value.trim();
+            if (!newName) return;
+            categories[k].name = newName;
+            categories[k].color = colorInput.value;
+            editingCatKey = null;
+            renderCats();
+            render();
+            saveAll();
+          };
+
+          btnsRow.appendChild(cancelBtn);
+          btnsRow.appendChild(saveBtn);
+
+          editBox.appendChild(inputsRow);
+          editBox.appendChild(btnsRow);
+          cList.appendChild(editBox);
+          return;
+        }
+
         const row = document.createElement('div');
         row.className = 'list-row';
-        row.innerHTML = '<span><span class="color-dot" style="background:' + categories[k].color + ';"></span>' + categories[k].name + '</span>';
+
+        const main = document.createElement('div');
+        main.className = 'cat-row-main';
+        main.onclick = () => {
+          editingCatKey = k;
+          renderCats();
+        };
+        main.innerHTML = '<span class="color-dot" style="background:' + cat.color + ';"></span><span>' + cat.name + '</span>';
+
+        const actions = document.createElement('div');
+        actions.className = 'cat-row-actions';
+
+        const upBtn = document.createElement('button');
+        upBtn.className = 'btn-order';
+        upBtn.innerText = '↑';
+        upBtn.disabled = idx === 0;
+        upBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveCategoryOrder(idx, -1);
+        };
+
+        const downBtn = document.createElement('button');
+        downBtn.className = 'btn-order';
+        downBtn.innerText = '↓';
+        downBtn.disabled = idx === catOrder.length - 1;
+        downBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveCategoryOrder(idx, 1);
+        };
+
         const del = document.createElement('button');
         del.className = 'btn-del';
         del.innerText = '삭제';
-        del.onclick = () => {
+        del.onclick = (e) => {
+          e.stopPropagation();
           delete categories[k];
+          catOrder = catOrder.filter(x => x !== k);
+          if (editingCatKey === k) editingCatKey = null;
           renderCats();
           render();
           saveAll();
         };
-        row.appendChild(del);
+
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        actions.appendChild(del);
+
+        row.appendChild(main);
+        row.appendChild(actions);
         cList.appendChild(row);
       });
     }
@@ -892,7 +1114,9 @@
       const name = document.getElementById('newCatName').value.trim();
       const color = document.getElementById('newCatColor').value;
       if (!name) return;
-      categories['c' + Date.now()] = { name, color };
+      const newKey = 'c' + Date.now();
+      categories[newKey] = { name, color };
+      catOrder.push(newKey);
       document.getElementById('newCatName').value = '';
       renderCats();
       render();
