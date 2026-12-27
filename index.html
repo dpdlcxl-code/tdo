@@ -244,6 +244,11 @@
     }
     .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
     .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+      .btn-move-full {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;
+      background: #eef2ff; color: #4338ca; font-size: 13px; font-weight: 700;
+      cursor: pointer; margin-top: 4px;
+    }
   </style>
 </head>
 <body>
@@ -395,10 +400,27 @@
         <label>메모 (부가사항)</label>
         <textarea id="editMemo" rows="2"></textarea>
       </div>
+      <button class="btn-move-full" id="editMoveBtn" onclick="openMoveDateModal()">📅 다른 날 하기</button>
       <button class="btn-delete-full" id="editDelBtn" onclick="openDeleteConfirm()">삭제하기</button>
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal('editModal')">취소</button>
         <button class="btn-save" onclick="saveEdit()">저장</button>
+      </div>
+    </div>
+  </div>
+    <!-- 다른 날 하기(일정 이동) 팝업 -->
+  <div class="modal-bg" id="moveDateModal" style="z-index: 200;">
+    <div class="modal" style="max-width: 310px;">
+      <h4 style="margin-bottom: 6px;">다른 날로 옮기기</h4>
+      <p style="font-size: 12px; color: #666; margin-bottom: 12px;">일정 내용·카테고리·시간·메모가 그대로 이동해요.</p>
+      <div class="field">
+        <label>이동할 날짜</label>
+        <input type="date" id="moveTargetDate" />
+      </div>
+      <div class="modal-btns-col">
+        <button class="btn-accent" onclick="moveItemToTomorrow()">내일로 미루기</button>
+        <button class="btn-save" onclick="confirmMoveItem()">선택한 날짜로 이동</button>
+        <button class="btn-cancel" onclick="closeModal('moveDateModal')">취소</button>
       </div>
     </div>
   </div>
