@@ -119,9 +119,10 @@
     .cat-group { margin-bottom: 12px; }
     .cat-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #666; user-select: none; }
 
+    .todo-wrap { margin-bottom: 6px; }
     .todo-item {
       display: flex; align-items: center; gap: 10px; padding: 9px 10px;
-      border-radius: 10px; background: #f8f9fa; margin-bottom: 6px;
+      border-radius: 10px; background: #f8f9fa;
     }
     .checkbox {
       width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ccc;
@@ -134,6 +135,34 @@
     .todo-meta { font-size: 11px; color: #888; }
     .cat-pill { font-size: 10px; padding: 1px 6px; border-radius: 10px; color: #444; font-weight: 600; }
     .span-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #eee; color: #666; font-weight: 600; }
+
+    /* 하위 일정 표시 영역 */
+    .subtask-list {
+      margin: 4px 0 2px 14px;
+      padding-left: 10px;
+      border-left: 2px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .subtask-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      background: #fafafa;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #444;
+    }
+    .subtask-row.done .subtask-text { text-decoration: line-through; color: #aaa; }
+    .sub-cb {
+      width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #bbb;
+      flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 9px; color: #fff; font-weight: 700;
+    }
+    .subtask-meta { font-size: 10px; color: #777; background: #efefef; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; font-weight: 600; }
+    .subtask-text { flex: 1; word-break: keep-all; }
 
     .mood-section { margin-top: 16px; border-top: 1px solid #eee; padding-top: 14px; }
     .mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -188,6 +217,38 @@
     .field input[type="color"] {
       -webkit-appearance: auto;
       appearance: auto;
+    }
+
+    /* 모달 내 하위 일정 편집 박스 */
+    .sub-edit-section {
+      margin: 12px 0;
+      padding: 10px;
+      background: #f8f9fa;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+    }
+    .sub-edit-title { font-size: 12px; font-weight: 700; color: #444; margin-bottom: 8px; }
+    .sub-edit-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: #fff; padding: 6px 8px; border-radius: 6px; border: 1px solid #eee;
+      margin-bottom: 6px; font-size: 12px;
+    }
+    .sub-add-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;
+    }
+    .sub-add-grid input {
+      width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px;
+      font-size: 12px; background: #fff; color: #333; -webkit-appearance: none; appearance: none;
+      min-height: 32px;
+    }
+    .sub-add-row { display: flex; gap: 6px; }
+    .sub-add-row input {
+      flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #ddd; border-radius: 6px;
+      font-size: 12px; background: #fff; color: #333;
+    }
+    .btn-sub-add {
+      background: #333; color: #fff; border: none; border-radius: 6px;
+      padding: 0 12px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;
     }
 
     .check-row {
@@ -246,7 +307,7 @@
   <div class="header">
     <div class="header-left">
       <button class="nav-btn" onclick="movePeriod(-1)">&lt;</button>
-      <h2 id="monthTitle">2026년 12월 4주차</h2>
+      <h2 id="monthTitle">2026년 12월 5주차</h2>
       <button class="nav-btn" onclick="movePeriod(1)">&gt;</button>
     </div>
     <div class="header-btns">
@@ -310,7 +371,7 @@
       <h4>새 일정 추가</h4>
       <div class="field">
         <label>일정 이름</label>
-        <input type="text" id="addTitle" placeholder="예: 카페 가기, 부산 여행" />
+        <input type="text" id="addTitle" placeholder="예: 제주, 부산 여행" />
       </div>
       <div class="field">
         <label>카테고리</label>
@@ -343,7 +404,7 @@
     </div>
   </div>
 
-  <!-- 일정 수정 모달 (카테고리 변경 포함) -->
+  <!-- 일정 수정 모달 (카테고리 변경 + 하위 일정 관리 포함) -->
   <div class="modal-bg" id="editModal">
     <div class="modal">
       <h4>일정 수정</h4>
@@ -375,8 +436,23 @@
       </div>
       <div class="field">
         <label>메모 (부가사항)</label>
-        <textarea id="editMemo" rows="3"></textarea>
+        <textarea id="editMemo" rows="2"></textarea>
       </div>
+
+      <!-- 하위 일정 관리 영역 -->
+      <div class="sub-edit-section" id="editSubSection">
+        <div class="sub-edit-title">하위 일정</div>
+        <div id="editSubList"></div>
+        <div class="sub-add-grid">
+          <input type="date" id="newSubDate" />
+          <input type="time" id="newSubTime" />
+        </div>
+        <div class="sub-add-row">
+          <input type="text" id="newSubTitle" placeholder="예: 서울 → 제주 비행기" />
+          <button type="button" class="btn-sub-add" onclick="addSubTaskInModal()">+ 추가</button>
+        </div>
+      </div>
+
       <button class="btn-delete-full" id="editDelBtn" onclick="openDeleteConfirm()">삭제하기</button>
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal('editModal')">취소</button>
@@ -472,7 +548,6 @@
       const offset = firstDay.getDay();
       return Math.ceil((dateObj.getDate() + offset) / 7);
     }
-    // 달력 칸 안의 제목이 5글자 이상이면 앞 4글자 + … 처리
     function shortTitle(text) {
       if (!text) return '';
       return text.length >= 5 ? text.slice(0, 4) + '…' : text;
@@ -499,9 +574,23 @@
         { id: 'r2', title: '점심약', cat: 'brown', time: '11:00' }
       ],
       items: [
-        { id: 1, title: '제주도 2박3일', cat: 'purple', type: 'event', start: TODAY_STR, end: fmtDate(addDays(todayObj, 2)), time: '', memo: '', done: false },
-        { id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true },
-        { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false }
+        {
+          id: 1,
+          title: '제주',
+          cat: 'purple',
+          type: 'event',
+          start: '2026-12-27',
+          end: '2026-12-28',
+          time: '',
+          memo: '',
+          done: false,
+          subtasks: [
+            { id: 's1', date: '2026-12-27', time: '09:14', title: '서울 → 제주 비행기', done: false },
+            { id: 's2', date: '2026-12-28', time: '08:05', title: '제주 → 서울 비행기', done: false }
+          ]
+        },
+        { id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true, subtasks: [] },
+        { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false, subtasks: [] }
       ],
       routineStates: {},
       moods: {},
@@ -524,6 +613,24 @@
     let moods = (loaded && loaded.moods) ? loaded.moods : defaultData.moods;
     let moodLabel = (loaded && loaded.moodLabel) ? loaded.moodLabel : defaultData.moodLabel;
 
+    // 기존 저장된 '제주도 2박3일' 또는 '익산' 예시가 있으면 '제주' + 서울/제주 하위 일정 예시로 자동 교체
+    items = items.map(it => {
+      if (it.id === 1 && (it.title === '제주도 2박3일' || it.title === '익산')) {
+        return {
+          ...it,
+          title: '제주',
+          start: '2026-12-27',
+          end: '2026-12-28',
+          subtasks: [
+            { id: 's1', date: '2026-12-27', time: '09:14', title: '서울 → 제주 비행기', done: false },
+            { id: 's2', date: '2026-12-28', time: '08:05', title: '제주 → 서울 비행기', done: false }
+          ]
+        };
+      }
+      if (!Array.isArray(it.subtasks)) it.subtasks = [];
+      return it;
+    });
+
     function syncCatOrder() {
       if (!Array.isArray(catOrder)) catOrder = [];
       catOrder = catOrder.filter(k => categories && categories[k]);
@@ -539,6 +646,7 @@
     ];
 
     let editingItem = null;
+    let editingSubtasks = [];
     let editingCatKey = null;
     let editingRoutineId = null;
     let sortMode = 'category';
@@ -609,7 +717,8 @@
           type: 'todo', start: dateStr, end: dateStr,
           time: st.time !== undefined ? st.time : r.time,
           memo: st.memo || '',
-          done: !!st.done
+          done: !!st.done,
+          subtasks: []
         };
       });
       const dayItems = items.filter(i => {
@@ -721,6 +830,9 @@
     }
 
     function buildTodoRowEl(t, showCatPill) {
+      const wrap = document.createElement('div');
+      wrap.className = 'todo-wrap';
+
       const row = document.createElement('div');
       row.className = 'todo-item' + (t.done ? ' done' : '');
 
@@ -756,7 +868,67 @@
 
       row.appendChild(cb);
       row.appendChild(content);
-      return row;
+      wrap.appendChild(row);
+
+      // 하위 일정이 있으면 아래에 깔끔하게 표시
+      if (!t.isRoutine && Array.isArray(t.subtasks) && t.subtasks.length > 0) {
+        const subList = document.createElement('div');
+        subList.className = 'subtask-list';
+
+        const sortedSubs = [...t.subtasks].sort((a, b) => {
+          const ka = (a.date || '') + ' ' + (a.time || '99:99');
+          const kb = (b.date || '') + ' ' + (b.time || '99:99');
+          return ka.localeCompare(kb);
+        });
+
+        sortedSubs.forEach(st => {
+          const sRow = document.createElement('div');
+          sRow.className = 'subtask-row' + (st.done ? ' done' : '');
+
+          const sCb = document.createElement('div');
+          sCb.className = 'sub-cb';
+          sCb.style.borderColor = getCatColor(t.cat);
+          if (st.done) {
+            sCb.style.background = getCatColor(t.cat);
+            sCb.innerText = '✓';
+          }
+          sCb.onclick = (e) => {
+            e.stopPropagation();
+            const target = items.find(i => i.id === t.id);
+            if (!target) return;
+            const targetSub = target.subtasks.find(x => x.id === st.id);
+            if (targetSub) targetSub.done = !targetSub.done;
+            render();
+            saveAll();
+          };
+
+          const metaText = [
+            st.date ? st.date.slice(5).replace('-', '/') : '',
+            st.time || ''
+          ].filter(Boolean).join(' ');
+
+          if (metaText) {
+            const meta = document.createElement('span');
+            meta.className = 'subtask-meta';
+            meta.innerText = metaText;
+            sRow.appendChild(sCb);
+            sRow.appendChild(meta);
+          } else {
+            sRow.appendChild(sCb);
+          }
+
+          const sText = document.createElement('span');
+          sText.className = 'subtask-text';
+          sText.innerText = st.title;
+          sRow.appendChild(sText);
+
+          subList.appendChild(sRow);
+        });
+
+        wrap.appendChild(subList);
+      }
+
+      return wrap;
     }
 
     function render() {
@@ -936,10 +1108,47 @@
 
       const finalEnd = end < start ? start : end;
       const type = finalEnd > start ? 'event' : 'todo';
-      items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false });
+      items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false, subtasks: [] });
       closeModal('addModal');
       render();
       saveAll();
+    }
+
+    function renderEditSubList() {
+      const list = document.getElementById('editSubList');
+      list.innerHTML = '';
+      if (editingSubtasks.length === 0) {
+        list.innerHTML = '<div style="font-size:11px; color:#999; margin-bottom:6px;">등록된 하위 일정이 없어요.</div>';
+        return;
+      }
+      editingSubtasks.forEach((st, idx) => {
+        const row = document.createElement('div');
+        row.className = 'sub-edit-item';
+        const meta = [st.date ? st.date.slice(5).replace('-', '/') : '', st.time || ''].filter(Boolean).join(' ');
+        row.innerHTML =
+          '<span style="flex:1; min-width:0; word-break:keep-all;">' +
+            (meta ? '<strong style="color:#666; margin-right:4px;">' + meta + '</strong>' : '') +
+            st.title +
+          '</span>';
+        const del = document.createElement('button');
+        del.className = 'btn-del';
+        del.innerText = '삭제';
+        del.onclick = () => {
+          editingSubtasks.splice(idx, 1);
+          renderEditSubList();
+        };
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    }
+    function addSubTaskInModal() {
+      const date = document.getElementById('newSubDate').value;
+      const time = document.getElementById('newSubTime').value;
+      const title = document.getElementById('newSubTitle').value.trim();
+      if (!title) return;
+      editingSubtasks.push({ id: 's' + Date.now(), date, time, title, done: false });
+      document.getElementById('newSubTitle').value = '';
+      renderEditSubList();
     }
 
     function openEditModal(t) {
@@ -951,11 +1160,15 @@
       document.getElementById('editMemo').value = t.memo || '';
 
       const dateSec = document.getElementById('editDateSection');
+      const subSec = document.getElementById('editSubSection');
       if (t.isRoutine) {
         dateSec.style.display = 'none';
+        subSec.style.display = 'none';
         document.getElementById('editDelBtn').style.display = 'none';
+        editingSubtasks = [];
       } else {
         dateSec.style.display = 'block';
+        subSec.style.display = 'block';
         document.getElementById('editDelBtn').style.display = 'block';
         const endVal = t.end || t.start;
         const isMulti = endVal > t.start;
@@ -963,6 +1176,12 @@
         document.getElementById('editMultiDay').checked = isMulti;
         document.getElementById('editEnd').value = endVal;
         document.getElementById('editEndWrap').style.display = isMulti ? 'block' : 'none';
+
+        editingSubtasks = Array.isArray(t.subtasks) ? t.subtasks.map(x => ({ ...x })) : [];
+        document.getElementById('newSubDate').value = selectedDateStr || t.start;
+        document.getElementById('newSubTime').value = '';
+        document.getElementById('newSubTitle').value = '';
+        renderEditSubList();
       }
       document.getElementById('editModal').classList.add('open');
     }
@@ -1004,6 +1223,7 @@
           target.start = newStart;
           target.end = finalEnd;
           target.type = finalEnd > newStart ? 'event' : 'todo';
+          target.subtasks = editingSubtasks;
         }
       }
       closeModal('editModal');
