@@ -335,8 +335,6 @@
     </div>
     <div class="header-btns">
       <button class="btn-mode" id="viewModeBtn" onclick="toggleViewMode()">월간</button>
-      <button class="btn-small" onclick="openCatModal()">🏷 카테고리</button>
-      <button class="btn-small" onclick="openRoutineModal()">🔁 루틴</button>
     </div>
   </div>
 
@@ -377,10 +375,12 @@
     </div>
   </div>
 
-  <!-- 하단 구석: 알림 켜기 + 내 기기 간 연결하기 버튼 -->
+  <!-- 하단 구석: 카테고리 / 루틴 / 알림 켜기 / 내 기기 연동 -->
   <div class="footer-bar">
+    <button class="btn-device-link" onclick="openCatModal()">🏷 카테고리</button>
+    <button class="btn-device-link" onclick="openRoutineModal()">🔁 루틴</button>
     <button class="btn-device-link" onclick="enablePushNotifications()">🔔 알림 켜기</button>
-    <button class="btn-device-link" onclick="openDeviceLinkModal()">🔗 내 기기 간 연결하기</button>
+    <button class="btn-device-link" onclick="openDeviceLinkModal()">🔗 내 기기 연동</button>
   </div>
 
   <!-- 날짜/주차 이동 다이얼 모달 -->
