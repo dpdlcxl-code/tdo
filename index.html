@@ -1,2189 +1,2014 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <link rel="manifest" href="manifest.json" />
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="TDO" />
-  <meta name="theme-color" content="#fafafa" />
-  <title>TDO</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: #fafafa; color: #333; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 60px; }
-
-    .install-banner {
-      display: none; justify-content: space-between; align-items: center; gap: 8px;
-      background: #1f2937; color: #fff; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
-    }
-    .install-banner.show { display: flex; }
-    .install-banner-text { font-size: 12px; font-weight: 600; line-height: 1.3; }
-    .install-banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
-    .btn-install {
-      background: #fff; color: #1f2937; border: none; font-size: 11px; font-weight: 700;
-      padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-    }
-    .btn-install-close {
-      background: transparent; color: #9ca3af; border: none; font-size: 14px;
-      padding: 4px 6px; cursor: pointer;
-    }
-
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 4px; }
-    .header-left { display: flex; align-items: center; gap: 5px; }
-    .header h2 { font-size: 16px; font-weight: 700; color: #222; white-space: nowrap; }
-    .nav-btn {
-      border: 1px solid #e0e0e0; background: #fff; color: #444; width: 26px; height: 26px;
-      border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
-    }
-    .header-btns { display: flex; gap: 4px; flex-shrink: 0; }
-    .btn-small {
-      border: 1px solid #e0e0e0; background: #fff; color: #444; font-size: 11px; font-weight: 600;
-      padding: 5px 7px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-    }
-    .btn-mode {
-      border: 1px solid #333; background: #333; color: #fff; font-size: 11px; font-weight: 700;
-      padding: 5px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap;
-    }
-    .btn-add {
-      background: #333; color: #fff; border: none; font-size: 12px; font-weight: 700;
-      padding: 6px 10px; border-radius: 8px; cursor: pointer;
-    }
-
-    .weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; color: #999; margin-bottom: 6px; }
-    .weekdays div:first-child { color: #e57373; }
-    .weekdays div:last-child { color: #64b5f6; }
-
-    .cal-wrap { background: #fff; border-radius: 14px; padding: 8px 4px; border: 1px solid #efefef; }
-    .week-block { position: relative; margin-bottom: 6px; border-bottom: 1px solid #f4f4f4; padding-bottom: 4px; }
-    .week-block:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
-
-    .day-sel-overlay {
-      position: absolute; top: 0; bottom: 4px; border: 1.5px solid #555;
-      border-radius: 8px; pointer-events: none; z-index: 3;
-    }
-    .week-block:last-child .day-sel-overlay { bottom: 0; }
-
-    .date-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; }
-    .date-top-cell {
-      min-width: 0; overflow: hidden;
-      padding: 4px 3px 3px 3px; display: flex; align-items: center; gap: 2px; cursor: pointer;
-      border-radius: 6px 6px 0 0; transition: background 0.2s;
-    }
-    .date-top-cell.other-month { opacity: 0.3; }
-    .day-num { font-size: 11px; font-weight: 700; flex-shrink: 0; }
-    .day-num.holiday { color: #e53935; }
-    .day-num.today { color: #fff; background: #333; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
-    .day-num.today.holiday { background: #e53935; color: #fff; }
-    .progress-box {
-      position: relative; flex: 1; min-width: 0; height: 12px; border-radius: 3px;
-      background: rgba(255,255,255,0.7); overflow: hidden; display: flex; align-items: center; justify-content: center;
-      border: 1px solid rgba(0,0,0,0.05);
-    }
-    .progress-fill { position: absolute; left: 0; top: 0; bottom: 0; display: flex; width: 100%; }
-    .progress-text { position: relative; z-index: 2; font-size: 8px; font-weight: 700; color: #444; }
-
-    .event-layer {
-      position: relative; z-index: 2;
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0;
-      margin: 2px 0 3px 0; min-height: 16px;
-    }
-    .event-bar-span {
-      min-width: 0; font-size: 9px; font-weight: 600; color: #fff; padding: 1px 6px; border-radius: 4px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; line-height: 13px;
-      margin: 0 3px;
-    }
-    .event-bar-span.done { color: #fff; opacity: 1; }
-    .event-bar-span.pending { opacity: 0.65; }
-
-    .todo-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-    .todo-cell {
-      min-width: 0; overflow: hidden;
-      padding: 2px 3px 4px 3px; min-height: 54px; display: flex; flex-direction: column; gap: 2px;
-      cursor: pointer; border-radius: 0 0 6px 6px; transition: background 0.2s;
-    }
-    .todo-cell.week-mode { min-height: 68px; }
-    .todo-cell.other-month { opacity: 0.3; }
-    .todo-block {
-      width: 100%; min-width: 0; font-size: 9px; padding: 1.5px 3px; border-radius: 4px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      background: rgba(255,255,255,0.75); color: #666;
-    }
-    .todo-block.done { color: #333; font-weight: 500; }
-
-    .panel { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px; border: 1px solid #efefef; }
-    .panel.hidden { display: none; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
-    .panel-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
-    .panel h3 { font-size: 16px; font-weight: 700; white-space: nowrap; }
-    .panel h3.holiday { color: #e53935; }
-    .holiday-name { font-size: 12px; font-weight: 600; color: #e53935; }
-    .panel-head-right { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
-    .drag-tip { font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
-
-    .sort-toggle {
-      border: 1px solid #e0e0e0; background: #f8f9fa; color: #444; font-size: 11px; font-weight: 600;
-      padding: 5px 10px; border-radius: 20px; cursor: pointer;
-    }
-    .btn-close-panel {
-      border: none; background: #f0f0f0; color: #666; width: 24px; height: 24px;
-      border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer;
-    }
-
-    .cat-group { margin-bottom: 12px; }
-    .cat-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #666; user-select: none; }
-    .cat-title.drop-target {
-      background: #eef2ff; color: #4f46e5; border-radius: 6px; padding: 3px 6px;
-      border: 1.5px dashed #6366f1;
-    }
-
-    .todo-wrap { margin-bottom: 6px; }
-    .todo-item {
-      display: flex; align-items: center; gap: 10px; padding: 9px 10px;
-      border-radius: 10px; background: #f8f9fa;
-      border: 2px solid transparent;
-      transition: transform 0.12s, background 0.12s, border-color 0.12s;
-      user-select: none; -webkit-user-select: none;
-    }
-    .todo-item.is-sub {
-      margin-left: 24px;
-      padding: 7px 10px;
-      background: #fcfcfd;
-      border-left: 2px solid #cbd5e1;
-      border-radius: 0 10px 10px 0;
-    }
-    .todo-item.dragging { opacity: 0.45; transform: scale(0.98); }
-    .todo-item.drop-target {
-      background: #eef2ff;
-      border: 2px dashed #6366f1;
-    }
-    .checkbox {
-      width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ccc;
-      flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      font-size: 12px; color: #fff; font-weight: 700;
-    }
-    .todo-item.is-sub .checkbox { width: 17px; height: 17px; border-radius: 5px; font-size: 10px; }
-    .todo-content { flex: 1; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .todo-title { font-size: 14px; color: #222; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .todo-item.is-sub .todo-title { font-size: 13px; color: #444; }
-    .todo-item.done .todo-title { text-decoration: line-through; color: #aaa; }
-    .todo-meta { font-size: 11px; color: #888; }
-    .cat-pill { font-size: 10px; padding: 1px 6px; border-radius: 10px; color: #444; font-weight: 600; }
-    .span-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #eee; color: #666; font-weight: 600; }
-    .btn-unsub {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 6px;
-      cursor: pointer; flex-shrink: 0;
-    }
-    .drag-handle {
-      color: #c4c9d1; font-size: 14px; padding: 2px 4px; cursor: grab; flex-shrink: 0;
-      touch-action: none;
-    }
-
-    .drag-ghost {
-      position: fixed; pointer-events: none; z-index: 999;
-      background: #fff; border: 1.5px solid #6366f1; border-radius: 10px;
-      padding: 7px 12px; font-size: 13px; font-weight: 600; color: #222;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.16);
-      transform: translate(-50%, -120%);
-      white-space: nowrap;
-    }
-
-    .mood-section { margin-top: 16px; border-top: 1px solid #eee; padding-top: 14px; }
-    .mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .mood-title-btn {
-      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
-      padding: 2px 6px; margin-left: -6px; border-radius: 6px; transition: background 0.15s;
-    }
-    .mood-title-btn:hover { background: #f3f4f6; }
-    .mood-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-    .mood-circle {
-      width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 700; color: #444; opacity: 0.45; transition: all 0.15s;
-      border: 2px solid transparent;
-    }
-    .mood-circle.active { opacity: 1; transform: scale(1.15); border-color: #555; color: #222; }
-
-    .month-hint { text-align: center; font-size: 12px; color: #999; margin-top: 10px; padding: 8px; }
-    .sync-badge { font-size: 10px; color: #4caf50; text-align: right; margin-top: 8px; }
-
-    /* 하단 구석 내 기기 간 연결하기 버튼 */
-    .footer-bar {
-      display: flex; justify-content: flex-end; align-items: center; margin-top: 16px; padding-top: 6px;
-    }
-    .btn-device-link {
-      border: 1px solid #e2e8f0; background: #fff; color: #64748b;
-      font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 20px;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .btn-device-link:hover { background: #f8fafc; color: #334155; }
-
-    .sync-code-box {
-      background: #f1f5f9; border: 1.5px dashed #94a3b8; border-radius: 10px;
-      padding: 12px; text-align: center; margin-bottom: 10px;
-    }
-    .sync-code-value {
-      font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #1e293b;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      user-select: all; -webkit-user-select: all;
-    }
-    .sync-code-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
-
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
-      align-items: center; justify-content: center; z-index: 100; padding: 16px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal { background: #fff; width: 100%; max-width: 380px; border-radius: 16px; padding: 18px; max-height: 85vh; overflow-y: auto; overflow-x: hidden; }
-    .modal h4 { font-size: 16px; margin-bottom: 12px; }
-    .field { margin-bottom: 10px; min-width: 0; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; }
-    .field input, .field textarea, .field select {
-      display: block; width: 100%; max-width: 100%; min-width: 0;
-      padding: 9px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;
-      background-color: #fff; color: #333; -webkit-appearance: none; appearance: none;
-    }
-    .field input[type="date"], .field input[type="time"] { min-height: 38px; line-height: 1.4; text-align: left; }
-    .field input[type="color"] { -webkit-appearance: auto; appearance: auto; }
-
-    .check-row {
-      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
-      padding: 8px 10px; background: #f8f9fa; border-radius: 8px; cursor: pointer;
-    }
-    .check-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
-    .check-row span { font-size: 13px; font-weight: 600; color: #333; }
-    .btn-move-full {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;
-      background: #eef2ff; color: #4338ca; font-size: 13px; font-weight: 700;
-      cursor: pointer; margin-top: 4px;
-    }
-    .btn-delete-full {
-      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ffcdd2;
-      background: #fff5f5; color: #d32f2f; font-size: 13px; font-weight: 700;
-      cursor: pointer; margin-top: 4px;
-    }
-    .modal-btns { display: flex; gap: 8px; margin-top: 12px; }
-    .modal-btns button {
-      flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
-    }
-    .modal-btns-col { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-    .modal-btns-col button {
-      width: 100%; padding: 11px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    .btn-cancel { background: #eee; color: #555; }
-    .btn-save { background: #333; color: #fff; }
-    .btn-accent { background: #4f46e5; color: #fff; }
-    .btn-danger { background: #e53935; color: #fff; }
-
-    .list-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      padding: 8px 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
-    }
-    .cat-row-main { flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0; min-width: 0; }
-    .routine-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .routine-sub { font-size: 10px; color: #888; }
-    .cat-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .btn-order {
-      background: #fff; border: 1px solid #ddd; color: #555; border-radius: 6px;
-      width: 24px; height: 24px; font-size: 11px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .btn-order:disabled { opacity: 0.3; cursor: default; }
-    .cat-edit-box {
-      background: #f1f5f9; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0;
-    }
-    .cat-edit-box input[type="time"], .cat-edit-box input[type="date"], .cat-edit-box select {
-      -webkit-appearance: none; appearance: none; background-color: #fff; color: #333;
-      min-width: 0; max-width: 100%; min-height: 36px;
-    }
-    .mini-label { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-bottom: 3px; }
-    .color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
-    .btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
-  </style>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
-<button class="btn-device-link" style="margin-right: 6px;" onclick="enablePushNotifications()">🔔 알림 켜기</button>
+<link rel="manifest" href="manifest.json" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="TDO" />
+<meta name="theme-color" content="#fafafa" />
+<title>TDO</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+body { background: #fafafa; color: #333; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 60px; }
+.install-banner {
+display: none; justify-content: space-between; align-items: center; gap: 8px;
+background: #1f2937; color: #fff; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px;
+}
+.install-banner.show { display: flex; }
+.install-banner-text { font-size: 12px; font-weight: 600; line-height: 1.3; }
+.install-banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.btn-install {
+background: #fff; color: #1f2937; border: none; font-size: 11px; font-weight: 700;
+padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.btn-install-close {
+background: transparent; color: #9ca3af; border: none; font-size: 14px;
+padding: 4px 6px; cursor: pointer;
+}
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 4px; }
+.header-left { display: flex; align-items: center; gap: 5px; }
+.header h2 { font-size: 16px; font-weight: 700; color: #222; white-space: nowrap; }
+.nav-btn {
+border: 1px solid #e0e0e0; background: #fff; color: #444; width: 26px; height: 26px;
+border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+.header-btns { display: flex; gap: 4px; flex-shrink: 0; }
+.btn-small {
+border: 1px solid #e0e0e0; background: #fff; color: #444; font-size: 11px; font-weight: 600;
+padding: 5px 7px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.btn-mode {
+border: 1px solid #333; background: #333; color: #fff; font-size: 11px; font-weight: 700;
+padding: 5px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+}
+.btn-add {
+background: #333; color: #fff; border: none; font-size: 12px; font-weight: 700;
+padding: 6px 10px; border-radius: 8px; cursor: pointer;
+}
+.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; color: #999; margin-bottom: 6px; }
+.weekdays div:first-child { color: #e57373; }
+.weekdays div:last-child { color: #64b5f6; }
+.cal-wrap { background: #fff; border-radius: 14px; padding: 8px 4px; border: 1px solid #efefef; }
+.week-block { position: relative; margin-bottom: 6px; border-bottom: 1px solid #f4f4f4; padding-bottom: 4px; }
+.week-block:last-child { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+.day-sel-overlay {
+position: absolute; top: 0; bottom: 4px; border: 1.5px solid #555;
+border-radius: 8px; pointer-events: none; z-index: 3;
+}
+.week-block:last-child .day-sel-overlay { bottom: 0; }
+.date-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-bottom: 2px; }
+.date-top-cell {
+min-width: 0; overflow: hidden;
+padding: 4px 3px 3px 3px; display: flex; align-items: center; gap: 2px; cursor: pointer;
+border-radius: 6px 6px 0 0; transition: background 0.2s;
+}
+.date-top-cell.other-month { opacity: 0.3; }
+.day-num { font-size: 11px; font-weight: 700; flex-shrink: 0; }
+.day-num.holiday { color: #e53935; }
+.day-num.today { color: #fff; background: #333; border-radius: 50%; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+.day-num.today.holiday { background: #e53935; color: #fff; }
+.progress-box {
+position: relative; flex: 1; min-width: 0; height: 12px; border-radius: 3px;
+background: rgba(255,255,255,0.7); overflow: hidden; display: flex; align-items: center; justify-content: center;
+border: 1px solid rgba(0,0,0,0.05);
+}
+.progress-fill { position: absolute; left: 0; top: 0; bottom: 0; display: flex; width: 100%; }
+.progress-text { position: relative; z-index: 2; font-size: 8px; font-weight: 700; color: #444; }
+.event-layer {
+position: relative; z-index: 2;
+display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0;
+margin: 2px 0 3px 0; min-height: 16px;
+}
+.event-bar-span {
+min-width: 0; font-size: 9px; font-weight: 600; color: #fff; padding: 1px 6px; border-radius: 4px;
+white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 15px; line-height: 13px;
+margin: 0 3px;
+}
+.event-bar-span.done { color: #fff; opacity: 1; }
+.event-bar-span.pending { opacity: 0.65; }
+.todo-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.todo-cell {
+min-width: 0; overflow: hidden;
+padding: 2px 3px 4px 3px; min-height: 54px; display: flex; flex-direction: column; gap: 2px;
+cursor: pointer; border-radius: 0 0 6px 6px; transition: background 0.2s;
+}
+.todo-cell.week-mode { min-height: 68px; }
+.todo-cell.other-month { opacity: 0.3; }
+.todo-block {
+width: 100%; min-width: 0; font-size: 9px; padding: 1.5px 3px; border-radius: 4px;
+white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+background: rgba(255,255,255,0.75); color: #666;
+}
+.todo-block.done { color: #333; font-weight: 500; }
+.panel { margin-top: 14px; background: #fff; border-radius: 14px; padding: 14px; border: 1px solid #efefef; }
+.panel.hidden { display: none; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
+.panel-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.panel h3 { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.panel h3.holiday { color: #e53935; }
+.holiday-name { font-size: 12px; font-weight: 600; color: #e53935; }
+.panel-head-right { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.drag-tip { font-size: 11px; color: #9ca3af; margin-bottom: 10px; }
+.sort-toggle {
+border: 1px solid #e0e0e0; background: #f8f9fa; color: #444; font-size: 11px; font-weight: 600;
+padding: 5px 10px; border-radius: 20px; cursor: pointer;
+}
+.btn-close-panel {
+border: none; background: #f0f0f0; color: #666; width: 24px; height: 24px;
+border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.cat-group { margin-bottom: 12px; }
+.cat-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #666; user-select: none; }
+.cat-title.drop-target {
+background: #eef2ff; color: #4f46e5; border-radius: 6px; padding: 3px 6px;
+border: 1.5px dashed #6366f1;
+}
+.todo-wrap { margin-bottom: 6px; }
+.todo-item {
+display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+border-radius: 10px; background: #f8f9fa;
+border: 2px solid transparent;
+transition: transform 0.12s, background 0.12s, border-color 0.12s;
+user-select: none; -webkit-user-select: none;
+}
+.todo-item.is-sub {
+margin-left: 24px;
+padding: 7px 10px;
+background: #fcfcfd;
+border-left: 2px solid #cbd5e1;
+border-radius: 0 10px 10px 0;
+}
+.todo-item.dragging { opacity: 0.45; transform: scale(0.98); }
+.todo-item.drop-target {
+background: #eef2ff;
+border: 2px dashed #6366f1;
+}
+.checkbox {
+width: 20px; height: 20px; border-radius: 6px; border: 2px solid #ccc;
+flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+font-size: 12px; color: #fff; font-weight: 700;
+}
+.todo-item.is-sub .checkbox { width: 17px; height: 17px; border-radius: 5px; font-size: 10px; }
+.todo-content { flex: 1; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.todo-title { font-size: 14px; color: #222; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.todo-item.is-sub .todo-title { font-size: 13px; color: #444; }
+.todo-item.done .todo-title { text-decoration: line-through; color: #aaa; }
+.todo-meta { font-size: 11px; color: #888; }
+.cat-pill { font-size: 10px; padding: 1px 6px; border-radius: 10px; color: #444; font-weight: 600; }
+.span-badge { font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #eee; color: #666; font-weight: 600; }
+.btn-unsub {
+border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+font-size: 10px; font-weight: 600; padding: 3px 6px; border-radius: 6px;
+cursor: pointer; flex-shrink: 0;
+}
+.drag-handle {
+color: #c4c9d1; font-size: 14px; padding: 2px 4px; cursor: grab; flex-shrink: 0;
+touch-action: none;
+}
+.drag-ghost {
+position: fixed; pointer-events: none; z-index: 999;
+background: #fff; border: 1.5px solid #6366f1; border-radius: 10px;
+padding: 7px 12px; font-size: 13px; font-weight: 600; color: #222;
+box-shadow: 0 8px 20px rgba(0,0,0,0.16);
+transform: translate(-50%, -120%);
+white-space: nowrap;
+}
+.mood-section { margin-top: 16px; border-top: 1px solid #eee; padding-top: 14px; }
+.mood-label { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+.mood-title-btn {
+display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+padding: 2px 6px; margin-left: -6px; border-radius: 6px; transition: background 0.15s;
+}
+.mood-title-btn:hover { background: #f3f4f6; }
+.mood-row { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.mood-circle {
+width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+display: flex; align-items: center; justify-content: center;
+font-size: 11px; font-weight: 700; color: #444; opacity: 0.45; transition: all 0.15s;
+border: 2px solid transparent;
+}
+.mood-circle.active { opacity: 1; transform: scale(1.15); border-color: #555; color: #222; }
+.month-hint { text-align: center; font-size: 12px; color: #999; margin-top: 10px; padding: 8px; }
+.sync-badge { font-size: 10px; color: #4caf50; text-align: right; margin-top: 8px; }
+/* 하단 구석: 알림 켜기 + 내 기기 간 연결하기 버튼 */
+.footer-bar {
+display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+margin-top: 16px; padding-top: 6px; flex-wrap: wrap;
+}
+.btn-device-link {
+border: 1px solid #e2e8f0; background: #fff; color: #64748b;
+font-size: 11px; font-weight: 600; padding: 7px 12px; border-radius: 20px;
+cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.btn-device-link:hover { background: #f8fafc; color: #334155; }
+.sync-code-box {
+background: #f1f5f9; border: 1.5px dashed #94a3b8; border-radius: 10px;
+padding: 12px; text-align: center; margin-bottom: 10px;
+}
+.sync-code-value {
+font-size: 18px; font-weight: 800; letter-spacing: 1px; color: #1e293b;
+font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+user-select: all; -webkit-user-select: all;
+}
+.sync-code-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+.modal-bg {
+display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+align-items: center; justify-content: center; z-index: 100; padding: 16px;
+}
+.modal-bg.open { display: flex; }
+.modal { background: #fff; width: 100%; max-width: 380px; border-radius: 16px; padding: 18px; max-height: 85vh; overflow-y: auto; overflow-x: hidden; }
+.modal h4 { font-size: 16px; margin-bottom: 12px; }
+.field { margin-bottom: 10px; min-width: 0; }
+.field label { display: block; font-size: 12px; font-weight: 600; color: #666; margin-bottom: 4px; }
+.field input, .field textarea, .field select {
+display: block; width: 100%; max-width: 100%; min-width: 0;
+padding: 9px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;
+background-color: #fff; color: #333; -webkit-appearance: none; appearance: none;
+}
+.field input[type="date"], .field input[type="time"] { min-height: 38px; line-height: 1.4; text-align: left; }
+.field input[type="color"] { -webkit-appearance: auto; appearance: auto; }
+.check-row {
+display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+padding: 8px 10px; background: #f8f9fa; border-radius: 8px; cursor: pointer;
+}
+.check-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+.check-row span { font-size: 13px; font-weight: 600; color: #333; }
+.btn-move-full {
+width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;
+background: #eef2ff; color: #4338ca; font-size: 13px; font-weight: 700;
+cursor: pointer; margin-top: 4px;
+}
+.btn-delete-full {
+width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ffcdd2;
+background: #fff5f5; color: #d32f2f; font-size: 13px; font-weight: 700;
+cursor: pointer; margin-top: 4px;
+}
+.modal-btns { display: flex; gap: 8px; margin-top: 12px; }
+.modal-btns button {
+flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.modal-btns-col { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.modal-btns-col button {
+width: 100%; padding: 11px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.btn-cancel { background: #eee; color: #555; }
+.btn-save { background: #333; color: #fff; }
+.btn-accent { background: #4f46e5; color: #fff; }
+.btn-danger { background: #e53935; color: #fff; }
+.list-row {
+display: flex; justify-content: space-between; align-items: center; gap: 6px;
+padding: 8px 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 6px; font-size: 13px;
+}
+.cat-row-main { flex: 1; display: flex; align-items: center; cursor: pointer; padding: 2px 0; min-width: 0; }
+.routine-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.routine-sub { font-size: 10px; color: #888; }
+.cat-row-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.btn-order {
+background: #fff; border: 1px solid #ddd; color: #555; border-radius: 6px;
+width: 24px; height: 24px; font-size: 11px; font-weight: 700; cursor: pointer;
+display: flex; align-items: center; justify-content: center;
+}
+.btn-order:disabled { opacity: 0.3; cursor: default; }
+.cat-edit-box {
+background: #f1f5f9; border-radius: 10px; padding: 10px; margin-bottom: 8px; border: 1px solid #e2e8f0;
+}
+.cat-edit-box input[type="time"], .cat-edit-box input[type="date"], .cat-edit-box select {
+-webkit-appearance: none; appearance: none; background-color: #fff; color: #333;
+min-width: 0; max-width: 100%; min-height: 36px;
+}
+.mini-label { font-size: 10px; font-weight: 600; color: #64748b; display: block; margin-bottom: 3px; }
+.color-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-right: 6px; vertical-align: middle; flex-shrink: 0; }
+.btn-del { background: #ffe5e5; color: #d32f2f; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
+</style>
 </head>
 <body>
-  <!-- 홈 화면 추가 배너 -->
-  <div class="install-banner" id="installBanner">
-    <div class="install-banner-text">📲 홈 화면에 추가해서 앱처럼 써보세요</div>
-    <div class="install-banner-btns">
-      <button class="btn-install" onclick="handleInstallClick()">홈 화면에 추가</button>
-      <button class="btn-install-close" onclick="dismissInstallBanner()">✕</button>
-    </div>
-  </div>
-
-  <div class="header">
-    <div class="header-left">
-      <button class="nav-btn" onclick="movePeriod(-1)">&lt;</button>
-      <h2 id="monthTitle">2026년 12월 5주차</h2>
-      <button class="nav-btn" onclick="movePeriod(1)">&gt;</button>
-    </div>
-    <div class="header-btns">
-      <button class="btn-mode" id="viewModeBtn" onclick="toggleViewMode()">월간</button>
-      <button class="btn-small" onclick="openCatModal()">🏷 카테고리</button>
-      <button class="btn-small" onclick="openRoutineModal()">🔁 루틴</button>
-    </div>
-  </div>
-
-  <div class="cal-wrap">
-    <div class="weekdays">
-      <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
-    </div>
-    <div id="calendarBody"></div>
-  </div>
-  <div class="sync-badge" id="syncBadge">☁️ 클라우드 연결 중...</div>
-
-  <div class="month-hint" id="monthHint" style="display:none;">날짜를 누르면 그날의 투두리스트가 나타나요 👇</div>
-
-  <div class="panel" id="detailPanel">
-    <div class="panel-head">
-      <div class="panel-title-wrap">
-        <h3 id="panelTitle">12월 27일</h3>
-        <span class="holiday-name" id="panelHolidayName"></span>
-      </div>
-      <div class="panel-head-right">
-        <button class="sort-toggle" id="sortToggleBtn" onclick="toggleSortMode()">📂 카테고리순</button>
-        <button class="btn-add" onclick="openAddModal()">+ 추가</button>
-        <button class="btn-close-panel" id="closePanelBtn" style="display:none;" onclick="closeMonthPanel()">✕</button>
-      </div>
-    </div>
-    <div class="drag-tip">오른쪽 <strong>⠿</strong> 손잡이를 끌어 다른 일정 위에 놓으면 하위 일정, 카테고리 제목 위에 놓으면 카테고리 변경!</div>
-    <div id="todoList"></div>
-
-    <div class="mood-section">
-      <div class="mood-label">
-        <span class="mood-title-btn" onclick="openMoodLabelModal()">
-          <span id="moodLabelText">Today is…</span>
-          <span style="font-size:11px; color:#999;">✏️</span>
-        </span>
-        <span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
-      </div>
-      <div class="mood-row" id="moodRow"></div>
-    </div>
-  </div>
-
-  <!-- 하단 구석: 내 기기 간 연결하기 버튼 -->
-  <div class="footer-bar">
-    <button class="btn-device-link" onclick="openDeviceLinkModal()">🔗 내 기기 간 연결하기</button>
-  </div>
-
-  <!-- 내 기기 간 연결하기 모달 -->
-  <div class="modal-bg" id="deviceLinkModal" style="z-index: 280;">
-    <div class="modal" style="max-width: 340px;">
-      <h4 style="margin-bottom: 6px;">🔗 내 기기 간 연결하기</h4>
-      <p style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 12px;">
-        다른 기기(아이패드 등)에서 아래 <strong>내 연동 코드</strong>를 입력하면 이 기기와 실시간으로 동기화됩니다.
-      </p>
-
-      <div class="sync-code-box">
-        <div style="font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 4px;">내 연동 코드</div>
-        <div class="sync-code-value" id="mySyncCodeText">TDO-0000-0000</div>
-        <div class="sync-code-sub" id="copyStatusText">복사해서 다른 기기에 붙여넣으세요</div>
-      </div>
-      <button class="btn-move-full" style="margin-bottom: 14px;" onclick="copyMySyncCode()">📋 내 연동 코드 복사하기</button>
-
-      <hr style="border:none; border-top:1px solid #eee; margin: 12px 0;" />
-
-      <div class="field">
-        <label>다른 기기에서 발급받은 코드 입력</label>
-        <input type="text" id="inputSyncCode" placeholder="예: TDO-7K4M-9X2P" autocapitalize="characters" style="text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;" />
-      </div>
-      <div class="modal-btns-col">
-        <button class="btn-accent" onclick="connectWithSyncCode()">이 코드로 연결하기</button>
-        <button class="btn-cancel" onclick="closeModal('deviceLinkModal')">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- iOS / 수동 홈 화면 추가 안내 모달 -->
-  <div class="modal-bg" id="installGuideModal" style="z-index: 300;">
-    <div class="modal" style="max-width: 320px;">
-      <h4 style="margin-bottom: 8px;">홈 화면에 추가하는 방법</h4>
-      <div id="installGuideText" style="font-size: 13px; color: #444; line-height: 1.6;"></div>
-      <div class="modal-btns">
-        <button class="btn-save" onclick="closeModal('installGuideModal')">확인</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 동기화 여부 선택 모달 -->
-  <div class="modal-bg" id="syncChoiceModal" style="z-index: 250;">
-    <div class="modal" style="max-width: 320px; text-align: center;">
-      <h4 id="syncChoiceTitle" style="margin-bottom: 6px;">어디까지 적용할까요?</h4>
-      <p id="syncChoiceDesc" style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 4px;"></p>
-      <div class="modal-btns-col">
-        <button class="btn-accent" onclick="applyPendingDrop('today')">이 날(오늘)만 하위 일정으로 넣기</button>
-        <button class="btn-save" onclick="applyPendingDrop('all')">모든 날(전체 루틴/연일)에 적용</button>
-        <button class="btn-cancel" onclick="cancelPendingDrop()">취소</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 기분/성취도 라벨 수정 모달 -->
-  <div class="modal-bg" id="moodLabelModal">
-    <div class="modal" style="max-width: 320px;">
-      <h4>항목 이름 수정</h4>
-      <div class="field">
-        <label>원하는 이름으로 바꿔보세요</label>
-        <input type="text" id="editMoodLabelInput" placeholder="예: Today is…, 집중도, 컨디션" />
-      </div>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal('moodLabelModal')">취소</button>
-        <button class="btn-save" onclick="saveMoodLabel()">저장</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 일정 추가 모달 -->
-  <div class="modal-bg" id="addModal">
-    <div class="modal">
-      <h4>새 일정 추가</h4>
-      <div class="field">
-        <label>일정 이름</label>
-        <input type="text" id="addTitle" placeholder="예: 제주, 버스, 기차" />
-      </div>
-      <div class="field">
-        <label>카테고리</label>
-        <select id="addCat"></select>
-      </div>
-      <div class="field">
-        <label>시작 날짜</label>
-        <input type="date" id="addStart" />
-      </div>
-      <label class="check-row">
-        <input type="checkbox" id="addMultiDay" onchange="toggleAddMultiDay()" />
-        <span>여러 날(연일) 일정이에요</span>
-      </label>
-      <div class="field" id="addEndWrap" style="display:none;">
-        <label>끝나는 날</label>
-        <input type="date" id="addEnd" />
-      </div>
-      <div class="field">
-        <label>시간 설정</label>
-        <input type="time" id="addTime" />
-      </div>
-      <div class="field">
-        <label>메모</label>
-        <textarea id="addMemo" rows="2" placeholder="부가사항 (선택)"></textarea>
-      </div>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal('addModal')">취소</button>
-        <button class="btn-save" onclick="addNewItem()">추가</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 일정 수정 모달 -->
-  <div class="modal-bg" id="editModal">
-    <div class="modal">
-      <h4>일정 수정</h4>
-      <div class="field">
-        <label>일정 이름</label>
-        <input type="text" id="editTitle" />
-      </div>
-      <div class="field">
-        <label>카테고리</label>
-        <select id="editCat"></select>
-      </div>
-      <div id="editDateSection">
-        <div class="field">
-          <label>시작 날짜</label>
-          <input type="date" id="editStart" />
-        </div>
-        <label class="check-row">
-          <input type="checkbox" id="editMultiDay" onchange="toggleEditMultiDay()" />
-          <span>여러 날(연일) 일정이에요</span>
-        </label>
-        <div class="field" id="editEndWrap" style="display:none;">
-          <label>끝나는 날</label>
-          <input type="date" id="editEnd" />
-        </div>
-      </div>
-      <div class="field">
-        <label>시간 설정</label>
-        <input type="time" id="editTime" />
-      </div>
-      <div class="field">
-        <label>메모 (부가사항)</label>
-        <textarea id="editMemo" rows="2"></textarea>
-      </div>
-      <button class="btn-move-full" id="editMoveBtn" onclick="openMoveDateModal()">📅 다른 날 하기</button>
-      <button class="btn-delete-full" id="editDelBtn" onclick="openDeleteConfirm()">삭제하기</button>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal('editModal')">취소</button>
-        <button class="btn-save" onclick="saveEdit()">저장</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 다른 날 하기(일정 이동) 팝업 -->
-  <div class="modal-bg" id="moveDateModal" style="z-index: 200;">
-    <div class="modal" style="max-width: 310px;">
-      <h4 style="margin-bottom: 6px;">다른 날로 옮기기</h4>
-      <p style="font-size: 12px; color: #666; margin-bottom: 12px;">일정 내용·카테고리·시간·메모가 그대로 이동해요.</p>
-      <div class="field">
-        <label>이동할 날짜</label>
-        <input type="date" id="moveTargetDate" />
-      </div>
-      <div class="modal-btns-col">
-        <button class="btn-accent" onclick="moveItemToTomorrow()">내일로 미루기</button>
-        <button class="btn-save" onclick="confirmMoveItem()">선택한 날짜로 이동</button>
-        <button class="btn-cancel" onclick="closeModal('moveDateModal')">취소</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 삭제 확인 팝업 -->
-  <div class="modal-bg" id="confirmDeleteModal" style="z-index: 200;">
-    <div class="modal" style="max-width: 300px; text-align: center;">
-      <h4 style="margin-bottom: 8px;">삭제하시겠습니까?</h4>
-      <p style="font-size: 13px; color: #777; margin-bottom: 16px;">삭제된 일정은 복구할 수 없습니다.</p>
-      <div class="modal-btns" style="margin-top: 0;">
-        <button class="btn-cancel" onclick="closeModal('confirmDeleteModal')">취소</button>
-        <button class="btn-danger" onclick="confirmDelete()">확인</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 카테고리 설정 모달 -->
-  <div class="modal-bg" id="catModal">
-    <div class="modal">
-      <h4>카테고리 설정</h4>
-      <p style="font-size:11px; color:#888; margin-bottom:10px;">카테고리를 누르면 이름과 색상을 수정할 수 있어요.</p>
-      <div id="catList"></div>
-      <hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
-      <div class="field" style="display:flex; gap:8px; align-items:flex-end;">
-        <div style="flex:1; min-width:0;">
-          <label>새 카테고리 이름</label>
-          <input type="text" id="newCatName" placeholder="예: 운동, 알바" />
-        </div>
-        <div style="flex-shrink:0;">
-          <label>색상</label>
-          <input type="color" id="newCatColor" value="#A7F3D0" style="width:48px; height:38px; padding:2px;" />
-        </div>
-      </div>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal('catModal')">닫기</button>
-        <button class="btn-save" onclick="addCategory()">추가</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 루틴 관리 모달 -->
-  <div class="modal-bg" id="routineModal">
-    <div class="modal">
-      <h4>매일 루틴 관리</h4>
-      <p style="font-size:11px; color:#888; margin-bottom:10px;">루틴을 누르면 이름·시간·카테고리·시작일·종료일을 수정할 수 있어요.</p>
-      <div id="routineList"></div>
-      <hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
-      <div class="field">
-        <label>새 루틴 이름</label>
-        <input type="text" id="newRoutineTitle" placeholder="예: 저녁약" />
-      </div>
-      <div class="field" style="display:flex; gap:8px;">
-        <div style="flex:1; min-width:0;">
-          <label>카테고리</label>
-          <select id="newRoutineCat"></select>
-        </div>
-        <div style="flex:1; min-width:0;">
-          <label>매일 시간</label>
-          <input type="time" id="newRoutineTime" value="19:00" />
-        </div>
-      </div>
-      <div class="field" style="display:flex; gap:8px;">
-        <div style="flex:1; min-width:0;">
-          <label>시작일 (선택)</label>
-          <input type="date" id="newRoutineStart" />
-        </div>
-        <div style="flex:1; min-width:0;">
-          <label>종료일 (선택)</label>
-          <input type="date" id="newRoutineEnd" />
-        </div>
-      </div>
-      <div class="modal-btns">
-        <button class="btn-cancel" onclick="closeModal('routineModal')">닫기</button>
-        <button class="btn-save" onclick="addRoutine()">루틴 추가</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase SDK (compat) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-  <script>
-    const STORAGE_KEY = 'tdo_web_v1';
-    const SYNC_CODE_KEY = 'tdo_sync_code_v1';
-
-    // ===== 기기별 고유 연동 코드 생성 / 조회 =====
-    function generateSyncCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let p1 = '', p2 = '';
-      for (let i = 0; i < 4; i++) {
-        p1 += chars.charAt(Math.floor(Math.random() * chars.length));
-        p2 += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-      return 'TDO-' + p1 + '-' + p2;
-    }
-
-    function normalizeSyncCode(code) {
-      return (code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
-    }
-
-    let syncCode = localStorage.getItem(SYNC_CODE_KEY);
-    if (!syncCode) {
-      syncCode = generateSyncCode();
-      localStorage.setItem(SYNC_CODE_KEY, syncCode);
-    }
-
-    // ===== Firebase 설정 =====
-    const firebaseConfig = {
-      apiKey: "AIzaSyDX0d7mg4QZyPpInb4ylQ8JShZKu1-hE1c",
-      authDomain: "tdoconnect-ee90b.firebaseapp.com",
-      projectId: "tdoconnect-ee90b",
-      storageBucket: "tdoconnect-ee90b.firebasestorage.app",
-      messagingSenderId: "55083159670",
-      appId: "1:55083159670:web:8efc7f3a6898defb42cf57"
-    };
-
-    let db = null;
-    let docRef = null;
-    let unsubscribeSnapshot = null;
-    let isRemoteUpdate = false;
-    let lastLocalSaveAt = 0;
-
-    try {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.firestore();
-      docRef = db.collection('tdo').doc(syncCode);
-    } catch (e) {
-      console.error('Firebase init error:', e);
-    }
-
-    function openDeviceLinkModal() {
-      document.getElementById('mySyncCodeText').innerText = syncCode;
-      document.getElementById('copyStatusText').innerText = '복사해서 다른 기기에 붙여넣으세요';
-      document.getElementById('inputSyncCode').value = '';
-      document.getElementById('deviceLinkModal').classList.add('open');
-    }
-
-    async function copyMySyncCode() {
-      const statusEl = document.getElementById('copyStatusText');
-      try {
-        await navigator.clipboard.writeText(syncCode);
-        statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
-      } catch (e) {
-        const ta = document.createElement('textarea');
-        ta.value = syncCode;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
-      }
-    }
-
-    function connectWithSyncCode() {
-      const rawInput = document.getElementById('inputSyncCode').value;
-      const newCode = normalizeSyncCode(rawInput);
-      if (!newCode || newCode.length < 4) {
-        alert('올바른 연동 코드를 입력해주세요. (예: TDO-7K4M-9X2P)');
-        return;
-      }
-      if (newCode === syncCode) {
-        closeModal('deviceLinkModal');
-        return;
-      }
-      syncCode = newCode;
-      localStorage.setItem(SYNC_CODE_KEY, syncCode);
-      lastLocalSaveAt = 0;
-
-      if (db) {
-        docRef = db.collection('tdo').doc(syncCode);
-        setSyncBadge('☁️ ' + syncCode + ' 연결 중...', '#6366f1');
-        startRealtimeSync(true);
-      }
-      closeModal('deviceLinkModal');
-    }
-
-    // ===== 홈 화면에 추가 (Android 자동 설치 + iOS 안내) =====
-    let deferredPrompt = null;
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    const installBanner = document.getElementById('installBanner');
-
-    function initInstallBanner() {
-      if (isStandalone) return;
-      if (localStorage.getItem('tdo_install_dismissed') === '1') return;
-      installBanner.classList.add('show');
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (!isStandalone) installBanner.classList.add('show');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      installBanner.classList.remove('show');
-    });
-
-    function dismissInstallBanner() {
-      installBanner.classList.remove('show');
-      localStorage.setItem('tdo_install_dismissed', '1');
-    }
-
-    async function handleInstallClick() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === 'accepted') installBanner.classList.remove('show');
-        deferredPrompt = null;
-        return;
-      }
-      const guideText = document.getElementById('installGuideText');
-      if (isIOS) {
-        guideText.innerHTML =
-          '1. Safari 화면 아래의 <strong>공유 버튼(□↑)</strong>을 누르세요.<br/>' +
-          '2. 아래로 내려 <strong>홈 화면에 추가</strong>를 선택하세요.<br/>' +
-          '3. 오른쪽 위 <strong>추가</strong>를 누르면 완료!';
-      } else {
-        guideText.innerHTML =
-          '1. 브라우저 오른쪽 위의 <strong>메뉴(⋮)</strong>를 누르세요.<br/>' +
-          '2. <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 누르면 완료!';
-      }
-      document.getElementById('installGuideModal').classList.add('open');
-    }
-    initInstallBanner();
-
-    // 2026~2030년 대한민국 공휴일 (대체공휴일 포함)
-    const KR_HOLIDAYS = {
-      '2026-01-01': '신정',
-      '2026-02-16': '설날 연휴',
-      '2026-02-17': '설날',
-      '2026-02-18': '설날 연휴',
-      '2026-03-01': '삼일절',
-      '2026-03-02': '대체공휴일(삼일절)',
-      '2026-05-05': '어린이날',
-      '2026-05-24': '부처님오신날',
-      '2026-05-25': '대체공휴일(부처님오신날)',
-      '2026-06-03': '지방선거일',
-      '2026-06-06': '현충일',
-      '2026-08-15': '광복절',
-      '2026-08-17': '대체공휴일(광복절)',
-      '2026-09-24': '추석 연휴',
-      '2026-09-25': '추석',
-      '2026-09-26': '추석 연휴',
-      '2026-10-03': '개천절',
-      '2026-10-05': '대체공휴일(개천절)',
-      '2026-10-09': '한글날',
-      '2026-12-25': '크리스마스',
-      '2027-01-01': '신정',
-      '2027-02-06': '설날 연휴',
-      '2027-02-07': '설날',
-      '2027-02-08': '설날 연휴',
-      '2027-02-09': '대체공휴일(설날)',
-      '2027-03-01': '삼일절',
-      '2027-05-05': '어린이날',
-      '2027-05-13': '부처님오신날',
-      '2027-06-06': '현충일',
-      '2027-08-15': '광복절',
-      '2027-08-16': '대체공휴일(광복절)',
-      '2027-09-14': '추석 연휴',
-      '2027-09-15': '추석',
-      '2027-09-16': '추석 연휴',
-      '2027-10-03': '개천절',
-      '2027-10-04': '대체공휴일(개천절)',
-      '2027-10-09': '한글날',
-      '2027-10-11': '대체공휴일(한글날)',
-      '2027-12-25': '크리스마스',
-      '2027-12-27': '대체공휴일(크리스마스)',
-      '2028-01-01': '신정',
-      '2028-01-26': '설날 연휴',
-      '2028-01-27': '설날',
-      '2028-01-28': '설날 연휴',
-      '2028-03-01': '삼일절',
-      '2028-04-12': '국회의원선거일',
-      '2028-05-02': '부처님오신날',
-      '2028-05-05': '어린이날',
-      '2028-06-06': '현충일',
-      '2028-08-15': '광복절',
-      '2028-10-02': '추석 연휴',
-      '2028-10-03': '추석 · 개천절',
-      '2028-10-04': '추석 연휴',
-      '2028-10-05': '대체공휴일(추석)',
-      '2028-10-09': '한글날',
-      '2028-12-25': '크리스마스',
-      '2029-01-01': '신정',
-      '2029-02-12': '설날 연휴',
-      '2029-02-13': '설날',
-      '2029-02-14': '설날 연휴',
-      '2029-03-01': '삼일절',
-      '2029-05-05': '어린이날',
-      '2029-05-07': '대체공휴일(어린이날)',
-      '2029-05-20': '부처님오신날',
-      '2029-05-21': '대체공휴일(부처님오신날)',
-      '2029-06-06': '현충일',
-      '2029-08-15': '광복절',
-      '2029-09-21': '추석 연휴',
-      '2029-09-22': '추석',
-      '2029-09-23': '추석 연휴',
-      '2029-09-24': '대체공휴일(추석)',
-      '2029-10-03': '개천절',
-      '2029-10-09': '한글날',
-      '2029-12-25': '크리스마스',
-      '2030-01-01': '신정',
-      '2030-02-02': '설날 연휴',
-      '2030-02-03': '설날',
-      '2030-02-04': '설날 연휴',
-      '2030-02-05': '대체공휴일(설날)',
-      '2030-03-01': '삼일절',
-      '2030-05-05': '어린이날',
-      '2030-05-06': '대체공휴일(어린이날)',
-      '2030-05-09': '부처님오신날',
-      '2030-06-06': '현충일',
-      '2030-08-15': '광복절',
-      '2030-09-11': '추석 연휴',
-      '2030-09-12': '추석',
-      '2030-09-13': '추석 연휴',
-      '2030-10-03': '개천절',
-      '2030-10-09': '한글날',
-      '2030-12-25': '크리스마스'
-    };
-
-    function getHolidayName(dateStr) { return KR_HOLIDAYS[dateStr] || ''; }
-
-    function fmtDate(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return y + '-' + m + '-' + day;
-    }
-    function parseDate(s) {
-      const [y, m, d] = s.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
-    function addDays(dateObj, n) {
-      const d = new Date(dateObj);
-      d.setDate(d.getDate() + n);
-      return d;
-    }
-    function getWeekOfMonth(dateObj) {
-      const firstDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
-      const offset = firstDay.getDay();
-      return Math.ceil((dateObj.getDate() + offset) / 7);
-    }
-    function shortTitle(text) {
-      if (!text) return '';
-      return text.length >= 5 ? text.slice(0, 4) + '…' : text;
-    }
-
-    const TODAY_STR = fmtDate(new Date());
-    let viewMode = 'week';
-    const todayObj = parseDate(TODAY_STR);
-    let weekStart = addDays(todayObj, -todayObj.getDay());
-    let currentYear = todayObj.getFullYear();
-    let currentMonth = todayObj.getMonth();
-    let selectedDateStr = TODAY_STR;
-
-    const defaultData = {
-      categories: {
-        brown:  { name: '약',   color: '#C8A28E' },
-        blue:   { name: '공부', color: '#93C5FD' },
-        yellow: { name: '약속', color: '#FDE68A' },
-        purple: { name: '여행', color: '#C4B5FD' }
-      },
-      catOrder: ['brown', 'blue', 'yellow', 'purple'],
-      routines: [
-        { id: 'r1', title: '아침약', cat: 'brown', time: '07:00', startDate: '', endDate: '' },
-        { id: 'r2', title: '점심약', cat: 'brown', time: '11:00', startDate: '', endDate: '' }
-      ],
-      items: [
-        { id: 1, title: '제주', cat: 'purple', type: 'event', start: '2026-12-27', end: '2026-12-28', time: '', memo: '', done: false },
-        { id: 4, title: '서울 → 제주 비행기', cat: 'purple', type: 'todo', start: '2026-12-27', end: '2026-12-27', time: '09:14', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
-        { id: 5, title: '제주 → 서울 비행기', cat: 'purple', type: 'todo', start: '2026-12-28', end: '2026-12-28', time: '08:05', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
-        { id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true },
-        { id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false }
-      ],
-      routineStates: {},
-      moods: {},
-      moodLabel: 'Today is…'
-    };
-
-    let loaded = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) loaded = JSON.parse(raw);
-    } catch (e) {}
-
-    let categories = (loaded && loaded.categories && Object.keys(loaded.categories).length > 0)
-      ? loaded.categories : defaultData.categories;
-    let catOrder = (loaded && Array.isArray(loaded.catOrder)) ? loaded.catOrder : Object.keys(categories);
-    let routines = (loaded && loaded.routines) ? loaded.routines : defaultData.routines;
-    let items = (loaded && loaded.items) ? loaded.items : defaultData.items;
-    let routineStates = (loaded && loaded.routineStates) ? loaded.routineStates : defaultData.routineStates;
-    let moods = (loaded && loaded.moods) ? loaded.moods : defaultData.moods;
-    let moodLabel = (loaded && loaded.moodLabel) ? loaded.moodLabel : defaultData.moodLabel;
-
-    function syncCatOrder() {
-      if (!Array.isArray(catOrder)) catOrder = [];
-      catOrder = catOrder.filter(k => categories && categories[k]);
-      Object.keys(categories).forEach(k => {
-        if (!catOrder.includes(k)) catOrder.push(k);
-      });
-    }
-    syncCatOrder();
-
-    const moodColors = [
-      '#A8D0F0', '#B3D7EC', '#BEDEE8', '#C9E5E4', '#D4ECE0',
-      '#E2E6D6', '#F0DFCD', '#F6D3C4', '#FBC7BB', '#FFBCB3'
-    ];
-
-    let editingItem = null;
-    let editingCatKey = null;
-    let editingRoutineId = null;
-    let sortMode = 'category';
-    let pendingDrop = null;
-
-    function setSyncBadge(text, color) {
-      const badge = document.getElementById('syncBadge');
-      if (!badge) return;
-      badge.innerText = text;
-      if (color) badge.style.color = color;
-    }
-
-    function applyDataPayload(data) {
-      if (!data) return;
-      if (data.categories && Object.keys(data.categories).length > 0) categories = data.categories;
-      if (Array.isArray(data.catOrder)) catOrder = data.catOrder;
-      if (Array.isArray(data.routines)) routines = data.routines;
-      if (Array.isArray(data.items)) items = data.items;
-      if (data.routineStates && typeof data.routineStates === 'object') routineStates = data.routineStates;
-      if (data.moods && typeof data.moods === 'object') moods = data.moods;
-      if (typeof data.moodLabel === 'string' && data.moodLabel.trim()) moodLabel = data.moodLabel;
-      syncCatOrder();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        categories, catOrder, routines, items, routineStates, moods, moodLabel
-      }));
-    }
-
-    function saveAll() {
-      syncCatOrder();
-      lastLocalSaveAt = Date.now();
-      const payload = {
-        categories, catOrder, routines, items, routineStates, moods, moodLabel,
-        updatedAt: lastLocalSaveAt
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
-
-      if (docRef && !isRemoteUpdate) {
-        setSyncBadge('☁️ 동기화 저장 중...', '#6366f1');
-        docRef.set(payload).then(() => {
-          setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
-        }).catch(err => {
-          console.error('Firestore save error:', err);
-          setSyncBadge('⚠️ 오프라인 (기기에 저장됨 ' + tStr + ')', '#f59e0b');
-        });
-      } else {
-        setSyncBadge('💾 기기에 저장됨 (' + tStr + ')', '#4caf50');
-      }
-    }
-
-    function startRealtimeSync(isManualSwitch) {
-      if (!docRef) {
-        setSyncBadge('💾 기기에 자동 저장됨', '#4caf50');
-        return;
-      }
-      if (unsubscribeSnapshot) {
-        unsubscribeSnapshot();
-        unsubscribeSnapshot = null;
-      }
-      unsubscribeSnapshot = docRef.onSnapshot((snap) => {
-        if (!snap.exists) {
-          if (isManualSwitch) {
-            alert('아직 저장된 데이터가 없는 코드입니다. 현재 기기의 일정을 이 코드로 새로 저장할게요!');
-          }
-          saveAll();
-          return;
-        }
-        const remote = snap.data();
-        if (!isManualSwitch && remote && remote.updatedAt && remote.updatedAt < lastLocalSaveAt) {
-          return;
-        }
-        isRemoteUpdate = true;
-        applyDataPayload(remote);
-        render();
-        isRemoteUpdate = false;
-        const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
-        setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
-      }, (err) => {
-        console.error('Firestore listen error:', err);
-        setSyncBadge('⚠️ 동기화 연결 실패 (로컬 저장 사용 중)', '#e53935');
-      });
-    }
-
-    function openMoodLabelModal() {
-      document.getElementById('editMoodLabelInput').value = moodLabel;
-      document.getElementById('moodLabelModal').classList.add('open');
-      setTimeout(() => document.getElementById('editMoodLabelInput').focus(), 100);
-    }
-    function saveMoodLabel() {
-      const val = document.getElementById('editMoodLabelInput').value.trim();
-      if (val) moodLabel = val;
-      closeModal('moodLabelModal');
-      render();
-      saveAll();
-    }
-
-    function toggleViewMode() {
-      if (viewMode === 'week') {
-        viewMode = 'month';
-        const mid = addDays(weekStart, 3);
-        currentYear = mid.getFullYear();
-        currentMonth = mid.getMonth();
-        selectedDateStr = null;
-      } else {
-        viewMode = 'week';
-        if (!selectedDateStr) selectedDateStr = TODAY_STR;
-        const selObj = parseDate(selectedDateStr);
-        weekStart = addDays(selObj, -selObj.getDay());
-      }
-      render();
-    }
-
-    function movePeriod(dir) {
-      if (viewMode === 'week') {
-        weekStart = addDays(weekStart, dir * 7);
-        selectedDateStr = fmtDate(weekStart);
-      } else {
-        const d = new Date(currentYear, currentMonth + dir, 1);
-        currentYear = d.getFullYear();
-        currentMonth = d.getMonth();
-        selectedDateStr = null;
-      }
-      render();
-    }
-
-    function closeMonthPanel() { selectedDateStr = null; render(); }
-    function toggleSortMode() { sortMode = sortMode === 'category' ? 'time' : 'category'; render(); }
-    function getCatColor(catKey) { return categories[catKey] ? categories[catKey].color : '#ccc'; }
-    function getCatName(catKey) { return categories[catKey] ? categories[catKey].name : '기타'; }
-
-    function getRefKey(t) {
-      return t.isRoutine ? ('routine:' + t.routineId) : ('item:' + t.id);
-    }
-    function getParentInfo(t, dateStr) {
-      if (t.isRoutine) {
-        const r = routines.find(x => x.id === t.routineId);
-        const st = routineStates[dateStr + '_' + t.routineId] || {};
-        if (st.parentRef !== undefined) return { parentRef: st.parentRef, scope: 'today' };
-        if (r && r.parentRef) return { parentRef: r.parentRef, scope: 'all' };
-        return { parentRef: null, scope: null };
-      } else {
-        if (!t.parentRef) return { parentRef: null, scope: null };
-        if (t.parentScope === 'today' && t.parentDate && t.parentDate !== dateStr) {
-          return { parentRef: null, scope: null };
-        }
-        return { parentRef: t.parentRef, scope: t.parentScope || 'all' };
-      }
-    }
-
-    function isRoutineActiveOnDate(r, dateStr) {
-      if (r.startDate && dateStr < r.startDate) return false;
-      if (r.endDate && dateStr > r.endDate) return false;
-      return true;
-    }
-
-    function getTodosForDate(dateStr) {
-      const rTodos = routines
-        .filter(r => isRoutineActiveOnDate(r, dateStr))
-        .map(r => {
-          const key = dateStr + '_' + r.id;
-          const st = routineStates[key] || {};
-          return {
-            id: key, isRoutine: true, routineId: r.id,
-            title: st.title !== undefined ? st.title : r.title,
-            cat: st.cat !== undefined ? st.cat : r.cat,
-            type: 'todo', start: dateStr, end: dateStr,
-            time: st.time !== undefined ? st.time : r.time,
-            memo: st.memo || '',
-            done: !!st.done
-          };
-        });
-      const dayItems = items
-        .filter(i => {
-          const endDate = i.end || i.start;
-          if (i.parentRef && i.parentScope === 'all') {
-            if (i.parentRef.startsWith('routine:')) {
-              const rId = i.parentRef.split(':')[1];
-              const pRoutine = routines.find(x => x.id === rId);
-              if (pRoutine && isRoutineActiveOnDate(pRoutine, dateStr)) return true;
-            }
-            if (i.parentRef.startsWith('item:')) {
-              const pId = Number(i.parentRef.split(':')[1]);
-              const pItem = items.find(x => x.id === pId);
-              if (pItem) {
-                const pEnd = pItem.end || pItem.start;
-                if (dateStr >= pItem.start && dateStr <= pEnd) return true;
-              }
-            }
-          }
-          return dateStr >= i.start && dateStr <= endDate;
-        })
-        .map(i => {
-          const isMulti = (i.end || i.start) > i.start;
-          const isAllChild = i.parentRef && i.parentScope === 'all';
-          if (isMulti || isAllChild) {
-            const doneMap = i.doneByDate || {};
-            return { ...i, done: !!doneMap[dateStr], _dateKey: dateStr };
-          }
-          return i;
-        });
-      return [...rTodos, ...dayItems];
-    }
-
-    function clearParent(t, dateStr) {
-      if (t.isRoutine) {
-        const stKey = dateStr + '_' + t.routineId;
-        if (!routineStates[stKey]) routineStates[stKey] = {};
-        const r = routines.find(x => x.id === t.routineId);
-        if (stKey && routineStates[stKey].parentRef) {
-          delete routineStates[stKey].parentRef;
-        } else if (r && r.parentRef) {
-          routineStates[stKey].parentRef = null;
-        }
-      } else {
-        const target = items.find(i => i.id === t.id);
-        if (target) {
-          target.parentRef = null;
-          target.parentScope = null;
-          target.parentDate = null;
-        }
-      }
-      render();
-      saveAll();
-    }
-
-    function assignParent(child, target, scope, dateStr) {
-      const targetRef = getRefKey(target);
-      if (child.isRoutine) {
-        if (scope === 'all') {
-          const r = routines.find(x => x.id === child.routineId);
-          if (r) r.parentRef = targetRef;
-          const stKey = dateStr + '_' + child.routineId;
-          if (routineStates[stKey]) delete routineStates[stKey].parentRef;
-        } else {
-          const stKey = dateStr + '_' + child.routineId;
-          if (!routineStates[stKey]) routineStates[stKey] = {};
-          routineStates[stKey].parentRef = targetRef;
-        }
-      } else {
-        const cItem = items.find(i => i.id === child.id);
-        if (cItem) {
-          cItem.parentRef = targetRef;
-          cItem.parentScope = scope;
-          cItem.parentDate = scope === 'today' ? dateStr : null;
-          if (scope === 'today') {
-            cItem.start = dateStr;
-            cItem.end = dateStr;
-          }
-        }
-      }
-      render();
-      saveAll();
-    }
-
-    function changeItemCategory(t, newCatKey) {
-      if (!t || !newCatKey || t.cat === newCatKey) return;
-      if (t.isRoutine) {
-        const stKey = selectedDateStr + '_' + t.routineId;
-        if (!routineStates[stKey]) routineStates[stKey] = {};
-        routineStates[stKey].cat = newCatKey;
-      } else {
-        const target = items.find(i => i.id === t.id);
-        if (target) target.cat = newCatKey;
-      }
-      render();
-      saveAll();
-    }
-
-    function handleDropAttempt(child, target) {
-      if (!child || !target || !selectedDateStr) return;
-      if (getRefKey(child) === getRefKey(target)) return;
-
-      const isTargetMulti = !target.isRoutine && target.end && target.end > target.start;
-      const isChildMulti = !child.isRoutine && child.end && child.end > child.start;
-
-      if (target.isRoutine || child.isRoutine || isTargetMulti || isChildMulti) {
-        pendingDrop = { child, target };
-        document.getElementById('syncChoiceTitle').innerText = '하위 일정 동기화';
-        document.getElementById('syncChoiceDesc').innerHTML =
-          '<strong>' + child.title + '</strong>을(를) <strong>' + target.title + '</strong> 아래에 넣습니다.<br/>모든 날에 적용할까요, 이 날(' + selectedDateStr.slice(5) + ')만 적용할까요?';
-        document.getElementById('syncChoiceModal').classList.add('open');
-      } else {
-        assignParent(child, target, 'today', selectedDateStr);
-      }
-    }
-
-    function applyPendingDrop(scope) {
-      if (!pendingDrop) return;
-      assignParent(pendingDrop.child, pendingDrop.target, scope, selectedDateStr);
-      pendingDrop = null;
-      closeModal('syncChoiceModal');
-    }
-    function cancelPendingDrop() {
-      pendingDrop = null;
-      closeModal('syncChoiceModal');
-    }
-
-    let activeDrag = null;
-    function startDrag(e, t, rowEl) {
-      e.stopPropagation();
-      e.preventDefault();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-      const ghost = document.createElement('div');
-      ghost.className = 'drag-ghost';
-      ghost.innerText = '↳ ' + t.title;
-      ghost.style.left = clientX + 'px';
-      ghost.style.top = clientY + 'px';
-      document.body.appendChild(ghost);
-
-      rowEl.classList.add('dragging');
-      activeDrag = { t, rowEl, ghost, currentTargetEl: null };
-
-      document.addEventListener('touchmove', onDragMove, { passive: false });
-      document.addEventListener('touchend', onDragEnd);
-      document.addEventListener('mousemove', onDragMove);
-      document.addEventListener('mouseup', onDragEnd);
-    }
-
-    function onDragMove(e) {
-      if (!activeDrag) return;
-      e.preventDefault();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-      activeDrag.ghost.style.left = clientX + 'px';
-      activeDrag.ghost.style.top = clientY + 'px';
-
-      const els = document.elementsFromPoint(clientX, clientY);
-      const targetRow = els.find(el => el.classList && el.classList.contains('todo-item') && el !== activeDrag.rowEl);
-      const targetCat = els.find(el => el.classList && el.classList.contains('cat-title') && el.dataset.catKey);
-      const nextTarget = targetRow || targetCat || null;
-
-      if (activeDrag.currentTargetEl && activeDrag.currentTargetEl !== nextTarget) {
-        activeDrag.currentTargetEl.classList.remove('drop-target');
-      }
-      if (nextTarget) {
-        nextTarget.classList.add('drop-target');
-        activeDrag.currentTargetEl = nextTarget;
-      } else {
-        activeDrag.currentTargetEl = null;
-      }
-    }
-
-    function onDragEnd() {
-      if (!activeDrag) return;
-      const { t, rowEl, ghost, currentTargetEl } = activeDrag;
-      if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
-      rowEl.classList.remove('dragging');
-
-      if (currentTargetEl) {
-        currentTargetEl.classList.remove('drop-target');
-        if (currentTargetEl.classList.contains('cat-title') && currentTargetEl.dataset.catKey) {
-          changeItemCategory(t, currentTargetEl.dataset.catKey);
-        } else if (currentTargetEl.classList.contains('todo-item')) {
-          const targetRef = currentTargetEl.dataset.refKey;
-          const todayTodos = getTodosForDate(selectedDateStr);
-          const targetObj = todayTodos.find(x => getRefKey(x) === targetRef);
-          if (targetObj) handleDropAttempt(t, targetObj);
-        }
-      }
-
-      document.removeEventListener('touchmove', onDragMove);
-      document.removeEventListener('touchend', onDragEnd);
-      document.removeEventListener('mousemove', onDragMove);
-      document.removeEventListener('mouseup', onDragEnd);
-      activeDrag = null;
-    }
-
-    function buildWeekBlock(wStartDate, isWeekMode) {
-      const weekBlock = document.createElement('div');
-      weekBlock.className = 'week-block';
-
-      const dateRow = document.createElement('div');
-      dateRow.className = 'date-row';
-      const evLayer = document.createElement('div');
-      evLayer.className = 'event-layer';
-      const todoRow = document.createElement('div');
-      todoRow.className = 'todo-row';
-
-      const weekDates = [];
-      for (let i = 0; i < 7; i++) weekDates.push(fmtDate(addDays(wStartDate, i)));
-
-      const selColIdx = selectedDateStr ? weekDates.indexOf(selectedDateStr) : -1;
-      if (selColIdx !== -1) {
-        const overlay = document.createElement('div');
-        overlay.className = 'day-sel-overlay';
-        overlay.style.left = (selColIdx * (100 / 7)) + '%';
-        overlay.style.width = (100 / 7) + '%';
-        weekBlock.appendChild(overlay);
-      }
-
-      weekDates.forEach(dStr => {
-        const dObj = parseDate(dStr);
-        const dayNum = dObj.getDate();
-        const isOtherMonth = !isWeekMode && (dObj.getMonth() !== currentMonth);
-        const isHoliday = !!getHolidayName(dStr);
-
-        const dCell = document.createElement('div');
-        const tCell = document.createElement('div');
-
-        const dayTodos = getTodosForDate(dStr);
-        const total = dayTodos.length;
-        const doneTodos = dayTodos.filter(t => t.done);
-        const pct = total === 0 ? 0 : Math.round((doneTodos.length / total) * 100);
-
-        const dayMood = moods[dStr];
-        const bgColor = dayMood ? moodColors[dayMood - 1] + '55' : 'transparent';
-
-        dCell.className = 'date-top-cell' + (isOtherMonth ? ' other-month' : '');
-        dCell.style.background = bgColor;
-        dCell.onclick = () => {
-          if (viewMode === 'month' && selectedDateStr === dStr) selectedDateStr = null;
-          else selectedDateStr = dStr;
-          render();
-        };
-
-        let progressHTML = '';
-        if (total > 0) {
-          const fills = doneTodos.map(t => {
-            const w = (1 / total) * 100;
-            return '<div style="width:' + w + '%; background:' + getCatColor(t.cat) + ';"></div>';
-          }).join('');
-          const text = pct === 100 ? '' : pct + '%';
-          progressHTML = '<div class="progress-box"><div class="progress-fill">' + fills + '</div><div class="progress-text">' + text + '</div></div>';
-        }
-        const numClass = 'day-num' + (dStr === TODAY_STR ? ' today' : '') + (isHoliday ? ' holiday' : '');
-        dCell.innerHTML = '<div class="' + numClass + '">' + dayNum + '</div>' + progressHTML;
-
-        tCell.className = 'todo-cell' + (isWeekMode ? ' week-mode' : '') + (isOtherMonth ? ' other-month' : '');
-        tCell.style.background = bgColor;
-        tCell.onclick = dCell.onclick;
-
-        const blockTodos = dayTodos.filter(t => t.type !== 'event').sort((a, b) => {
-          if (sortMode === 'time') {
-            return (a.time || '99:99').localeCompare(b.time || '99:99');
-          } else {
-            const idxA = catOrder.indexOf(a.cat);
-            const idxB = catOrder.indexOf(b.cat);
-            const orderA = idxA === -1 ? 9999 : idxA;
-            const orderB = idxB === -1 ? 9999 : idxB;
-            if (orderA !== orderB) return orderA - orderB;
-            return (a.time || '99:99').localeCompare(b.time || '99:99');
-          }
-        });
-
-        blockTodos.forEach(t => {
-          const b = document.createElement('div');
-          b.className = 'todo-block' + (t.done ? ' done' : '');
-          if (t.done) b.style.background = getCatColor(t.cat);
-          b.innerText = shortTitle(t.title);
-          tCell.appendChild(b);
-        });
-
-        dateRow.appendChild(dCell);
-        todoRow.appendChild(tCell);
-      });
-
-      const wStartStr = weekDates[0];
-      const wEndStr = weekDates[6];
-      items.filter(i => i.type === 'event').forEach(ev => {
-        const evEnd = ev.end || ev.start;
-        if (evEnd < wStartStr || ev.start > wEndStr) return;
-        const visStart = ev.start < wStartStr ? wStartStr : ev.start;
-        const visEnd = evEnd > wEndStr ? wEndStr : evEnd;
-        const startCol = weekDates.indexOf(visStart) + 1;
-        const endCol = weekDates.indexOf(visEnd) + 2;
-
-        const doneMap = ev.doneByDate || {};
-        const visDates = weekDates.slice(startCol - 1, endCol - 1);
-        const allVisDone = visDates.length > 0 && visDates.every(d => !!doneMap[d]);
-
-        const bar = document.createElement('div');
-        bar.className = 'event-bar-span ' + (allVisDone ? 'done' : 'pending');
-        bar.style.gridColumn = startCol + ' / ' + endCol;
-        bar.style.background = getCatColor(ev.cat);
-        bar.innerText = (allVisDone ? '✓ ' : '') + ev.title;
-        evLayer.appendChild(bar);
-      });
-
-      weekBlock.appendChild(dateRow);
-      weekBlock.appendChild(evLayer);
-      weekBlock.appendChild(todoRow);
-      return weekBlock;
-    }
-
-    function buildTodoRowEl(t, showCatPill, isSub) {
-      const row = document.createElement('div');
-      row.className = 'todo-item' + (t.done ? ' done' : '') + (isSub ? ' is-sub' : '');
-      row.dataset.refKey = getRefKey(t);
-
-      const cb = document.createElement('div');
-      cb.className = 'checkbox';
-      cb.style.borderColor = getCatColor(t.cat);
-      if (t.done) {
-        cb.style.background = getCatColor(t.cat);
-        cb.innerText = '✓';
-      }
-      cb.onclick = (e) => { e.stopPropagation(); toggleDone(t); };
-
-      const content = document.createElement('div');
-      content.className = 'todo-content';
-      content.onclick = () => openEditModal(t);
-
-      const metaParts = [];
-      if (t.time) metaParts.push('⏰ ' + t.time);
-      if (t.memo) metaParts.push('📝 ' + t.memo);
-
-      const pillHTML = showCatPill
-        ? '<span class="cat-pill" style="background:' + getCatColor(t.cat) + ';">' + getCatName(t.cat) + '</span>'
-        : '';
-
-      const isMulti = t.end && t.end > t.start;
-      const spanHTML = isMulti
-        ? '<span class="span-badge">' + t.start.slice(5) + '~' + t.end.slice(5) + '</span>'
-        : '';
-
-      content.innerHTML =
-        '<div class="todo-title">' + t.title + spanHTML + pillHTML + '</div>' +
-        (metaParts.length ? '<div class="todo-meta">' + metaParts.join(' · ') + '</div>' : '');
-
-      row.appendChild(cb);
-      row.appendChild(content);
-
-      if (isSub) {
-        const unsubBtn = document.createElement('button');
-        unsubBtn.className = 'btn-unsub';
-        unsubBtn.innerText = '꺼내기';
-        unsubBtn.onclick = (e) => {
-          e.stopPropagation();
-          clearParent(t, selectedDateStr);
-        };
-        row.appendChild(unsubBtn);
-      } else {
-        const handle = document.createElement('div');
-        handle.className = 'drag-handle';
-        handle.innerText = '⠿';
-        handle.addEventListener('touchstart', (e) => startDrag(e, t, row), { passive: false });
-        handle.addEventListener('mousedown', (e) => startDrag(e, t, row));
-        row.appendChild(handle);
-      }
-
-      return row;
-    }
-
-    function renderGroupWithSubs(container, groupTodos, allTodayTodos, showCatPill) {
-      const refSet = new Set(allTodayTodos.map(getRefKey));
-      const topTodos = groupTodos.filter(t => {
-        const p = getParentInfo(t, selectedDateStr);
-        return !p.parentRef || !refSet.has(p.parentRef);
-      });
-
-      topTodos.forEach(parent => {
-        const wrap = document.createElement('div');
-        wrap.className = 'todo-wrap';
-        wrap.appendChild(buildTodoRowEl(parent, showCatPill, false));
-
-        const parentKey = getRefKey(parent);
-        const children = allTodayTodos.filter(c => {
-          if (getRefKey(c) === parentKey) return false;
-          const p = getParentInfo(c, selectedDateStr);
-          return p.parentRef === parentKey;
-        });
-
-        children.forEach(child => {
-          wrap.appendChild(buildTodoRowEl(child, showCatPill, true));
-        });
-
-        container.appendChild(wrap);
-      });
-    }
-
-    function render() {
-      syncCatOrder();
-      const calBody = document.getElementById('calendarBody');
-      calBody.innerHTML = '';
-
-      const viewModeBtn = document.getElementById('viewModeBtn');
-      const monthTitle = document.getElementById('monthTitle');
-
-      if (viewMode === 'week') {
-        viewModeBtn.innerText = '월간';
-        const midDate = addDays(weekStart, 3);
-        const weekNum = getWeekOfMonth(midDate);
-        monthTitle.innerText = midDate.getFullYear() + '년 ' + (midDate.getMonth() + 1) + '월 ' + weekNum + '주차';
-        calBody.appendChild(buildWeekBlock(weekStart, true));
-      } else {
-        viewModeBtn.innerText = '주간';
-        monthTitle.innerText = currentYear + '년 ' + (currentMonth + 1) + '월';
-
-        const firstOfMonth = new Date(currentYear, currentMonth, 1);
-        const lastOfMonth = new Date(currentYear, currentMonth + 1, 0);
-        let cur = addDays(firstOfMonth, -firstOfMonth.getDay());
-
-        while (cur <= lastOfMonth || cur.getDay() !== 0) {
-          calBody.appendChild(buildWeekBlock(cur, false));
-          cur = addDays(cur, 7);
-          if (cur > lastOfMonth && cur.getDay() === 0) break;
-        }
-      }
-
-      const detailPanel = document.getElementById('detailPanel');
-      const monthHint = document.getElementById('monthHint');
-      const closePanelBtn = document.getElementById('closePanelBtn');
-
-      if (!selectedDateStr) {
-        detailPanel.classList.add('hidden');
-        monthHint.style.display = 'block';
-        return;
-      }
-
-      detailPanel.classList.remove('hidden');
-      monthHint.style.display = 'none';
-      closePanelBtn.style.display = viewMode === 'month' ? 'inline-block' : 'none';
-
-      const selObj = parseDate(selectedDateStr);
-      const panelTitleEl = document.getElementById('panelTitle');
-      const panelHolidayEl = document.getElementById('panelHolidayName');
-      const hName = getHolidayName(selectedDateStr);
-
-      panelTitleEl.innerText = (selObj.getMonth() + 1) + '월 ' + selObj.getDate() + '일';
-      if (hName) {
-        panelTitleEl.classList.add('holiday');
-        panelHolidayEl.innerText = hName;
-      } else {
-        panelTitleEl.classList.remove('holiday');
-        panelHolidayEl.innerText = '';
-      }
-
-      document.getElementById('sortToggleBtn').innerText =
-        sortMode === 'category' ? '📂 카테고리순' : '⏰ 시간순';
-
-      const list = document.getElementById('todoList');
-      list.innerHTML = '';
-      const todayTodos = getTodosForDate(selectedDateStr);
-
-      if (todayTodos.length === 0) {
-        list.innerHTML = '<div style="font-size:13px; color:#aaa; padding:10px 0;">등록된 일정이 없어요.</div>';
-      } else if (sortMode === 'category') {
-        const renderedIds = new Set();
-
-        catOrder.forEach(catKey => {
-          const groupTodos = todayTodos.filter(t => t.cat === catKey);
-          const refSet = new Set(todayTodos.map(getRefKey));
-          const hasVisibleTop = groupTodos.some(t => {
-            const p = getParentInfo(t, selectedDateStr);
-            return !p.parentRef || !refSet.has(p.parentRef);
-          });
-          if (!hasVisibleTop) return;
-
-          const groupDiv = document.createElement('div');
-          groupDiv.className = 'cat-group';
-          const titleDiv = document.createElement('div');
-          titleDiv.className = 'cat-title';
-          titleDiv.dataset.catKey = catKey;
-          titleDiv.innerText = '- ' + categories[catKey].name;
-          groupDiv.appendChild(titleDiv);
-
-          groupTodos.forEach(t => renderedIds.add(t.id));
-          renderGroupWithSubs(groupDiv, groupTodos, todayTodos, false);
-          list.appendChild(groupDiv);
-        });
-
-        const uncategorized = todayTodos.filter(t => !renderedIds.has(t.id));
-        if (uncategorized.length > 0) {
-          const groupDiv = document.createElement('div');
-          groupDiv.className = 'cat-group';
-          const titleDiv = document.createElement('div');
-          titleDiv.className = 'cat-title';
-          titleDiv.innerText = '- 기타';
-          groupDiv.appendChild(titleDiv);
-          renderGroupWithSubs(groupDiv, uncategorized, todayTodos, false);
-          list.appendChild(groupDiv);
-        }
-      } else {
-        const sorted = [...todayTodos].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
-        renderGroupWithSubs(list, sorted, todayTodos, true);
-      }
-
-      document.getElementById('moodLabelText').innerText = moodLabel;
-      const moodRow = document.getElementById('moodRow');
-      moodRow.innerHTML = '';
-      const currentMood = moods[selectedDateStr] || null;
-      document.getElementById('moodValueText').innerText = currentMood ? currentMood + '점 (다시 누르면 취소)' : '선택 안 함';
-
-      for (let i = 1; i <= 10; i++) {
-        const c = document.createElement('div');
-        c.className = 'mood-circle' + (currentMood === i ? ' active' : '');
-        c.style.background = moodColors[i - 1];
-        c.innerText = i;
-        c.onclick = () => {
-          if (moods[selectedDateStr] === i) delete moods[selectedDateStr];
-          else moods[selectedDateStr] = i;
-          render();
-          saveAll();
-        };
-        moodRow.appendChild(c);
-      }
-    }
-
-    function toggleDone(t) {
-      if (t.isRoutine) {
-        if (!routineStates[t.id]) routineStates[t.id] = {};
-        routineStates[t.id].done = !t.done;
-      } else {
-        const target = items.find(i => i.id === t.id);
-        if (target) {
-          const isMulti = (target.end || target.start) > target.start;
-          const isAllChild = target.parentRef && target.parentScope === 'all';
-          if (isMulti || isAllChild) {
-            const dKey = t._dateKey || selectedDateStr || TODAY_STR;
-            if (!target.doneByDate) target.doneByDate = {};
-            target.doneByDate[dKey] = !target.doneByDate[dKey];
-          } else {
-            target.done = !target.done;
-          }
-        }
-      }
-      render();
-      saveAll();
-    }
-
-    function fillCatSelect(selectId) {
-      syncCatOrder();
-      const sel = document.getElementById(selectId);
-      sel.innerHTML = '';
-      catOrder.forEach(k => {
-        const opt = document.createElement('option');
-        opt.value = k;
-        opt.innerText = categories[k].name;
-        sel.appendChild(opt);
-      });
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-      if (id === 'catModal') editingCatKey = null;
-      if (id === 'routineModal') editingRoutineId = null;
-    }
-
-    function openAddModal() {
-      fillCatSelect('addCat');
-      document.getElementById('addTitle').value = '';
-      const defaultDate = selectedDateStr || TODAY_STR;
-      document.getElementById('addStart').value = defaultDate;
-      document.getElementById('addEnd').value = defaultDate;
-      document.getElementById('addMultiDay').checked = false;
-      document.getElementById('addEndWrap').style.display = 'none';
-      document.getElementById('addTime').value = '';
-      document.getElementById('addMemo').value = '';
-      document.getElementById('addModal').classList.add('open');
-    }
-    function toggleAddMultiDay() {
-      const checked = document.getElementById('addMultiDay').checked;
-      document.getElementById('addEndWrap').style.display = checked ? 'block' : 'none';
-      if (checked) {
-        const s = document.getElementById('addStart').value;
-        if (document.getElementById('addEnd').value < s) {
-          document.getElementById('addEnd').value = s;
-        }
-      }
-    }
-    function addNewItem() {
-      const title = document.getElementById('addTitle').value.trim();
-      const cat = document.getElementById('addCat').value;
-      const start = document.getElementById('addStart').value;
-      const isMulti = document.getElementById('addMultiDay').checked;
-      const end = isMulti ? document.getElementById('addEnd').value : start;
-      const time = document.getElementById('addTime').value;
-      const memo = document.getElementById('addMemo').value.trim();
-      if (!title || !start) return;
-
-      const finalEnd = end < start ? start : end;
-      const type = finalEnd > start ? 'event' : 'todo';
-      items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false });
-      closeModal('addModal');
-      render();
-      saveAll();
-    }
-
-    function openEditModal(t) {
-      editingItem = t;
-      document.getElementById('editTitle').value = t.title;
-      fillCatSelect('editCat');
-      document.getElementById('editCat').value = t.cat;
-      document.getElementById('editTime').value = t.time || '';
-      document.getElementById('editMemo').value = t.memo || '';
-
-      const dateSec = document.getElementById('editDateSection');
-      if (t.isRoutine) {
-        dateSec.style.display = 'none';
-        document.getElementById('editMoveBtn').style.display = 'none';
-        document.getElementById('editDelBtn').style.display = 'none';
-      } else {
-        dateSec.style.display = 'block';
-        document.getElementById('editMoveBtn').style.display = 'block';
-        document.getElementById('editDelBtn').style.display = 'block';
-        const endVal = t.end || t.start;
-        const isMulti = endVal > t.start;
-        document.getElementById('editStart').value = t.start;
-        document.getElementById('editMultiDay').checked = isMulti;
-        document.getElementById('editEnd').value = endVal;
-        document.getElementById('editEndWrap').style.display = isMulti ? 'block' : 'none';
-      }
-      document.getElementById('editModal').classList.add('open');
-    }
-    function toggleEditMultiDay() {
-      const checked = document.getElementById('editMultiDay').checked;
-      document.getElementById('editEndWrap').style.display = checked ? 'block' : 'none';
-      if (checked) {
-        const s = document.getElementById('editStart').value;
-        if (document.getElementById('editEnd').value < s) {
-          document.getElementById('editEnd').value = s;
-        }
-      }
-    }
-    function saveEdit() {
-      if (!editingItem) return;
-      const newTitle = document.getElementById('editTitle').value.trim();
-      const newCat = document.getElementById('editCat').value;
-      const newTime = document.getElementById('editTime').value;
-      const newMemo = document.getElementById('editMemo').value;
-
-      if (editingItem.isRoutine) {
-        if (!routineStates[editingItem.id]) routineStates[editingItem.id] = {};
-        routineStates[editingItem.id].title = newTitle || editingItem.title;
-        routineStates[editingItem.id].cat = newCat;
-        routineStates[editingItem.id].time = newTime;
-        routineStates[editingItem.id].memo = newMemo;
-      } else {
-        const target = items.find(i => i.id === editingItem.id);
-        if (target) {
-          const newStart = document.getElementById('editStart').value;
-          const isMulti = document.getElementById('editMultiDay').checked;
-          const rawEnd = isMulti ? document.getElementById('editEnd').value : newStart;
-          const finalEnd = rawEnd < newStart ? newStart : rawEnd;
-
-          target.title = newTitle || target.title;
-          target.cat = newCat;
-          target.time = newTime;
-          target.memo = newMemo;
-          target.start = newStart;
-          target.end = finalEnd;
-          target.type = finalEnd > newStart ? 'event' : 'todo';
-        }
-      }
-      closeModal('editModal');
-      render();
-      saveAll();
-    }
-
-    function openMoveDateModal() {
-      if (!editingItem || editingItem.isRoutine) return;
-      const nextDay = fmtDate(addDays(parseDate(editingItem.start), 1));
-      document.getElementById('moveTargetDate').value = nextDay;
-      document.getElementById('moveDateModal').classList.add('open');
-    }
-
-    function moveItemToTomorrow() {
-      if (!editingItem || editingItem.isRoutine) return;
-      const base = selectedDateStr || editingItem.start;
-      const tomorrow = fmtDate(addDays(parseDate(base), 1));
-      document.getElementById('moveTargetDate').value = tomorrow;
-      confirmMoveItem();
-    }
-
-    function confirmMoveItem() {
-      if (!editingItem || editingItem.isRoutine) return;
-      const newStart = document.getElementById('moveTargetDate').value;
-      if (!newStart) return;
-
-      const target = items.find(i => i.id === editingItem.id);
-      if (target) {
-        const oldStart = parseDate(target.start);
-        const oldEnd = parseDate(target.end || target.start);
-        const diffDays = Math.round((oldEnd - oldStart) / (1000 * 60 * 60 * 24));
-        const newEnd = fmtDate(addDays(parseDate(newStart), Math.max(0, diffDays)));
-
-        target.start = newStart;
-        target.end = newEnd;
-        target.done = false;
-        if (target.parentScope === 'today' && target.parentDate) {
-          target.parentDate = newStart;
-        }
-      }
-
-      closeModal('moveDateModal');
-      closeModal('editModal');
-      selectedDateStr = newStart;
-      const selObj = parseDate(newStart);
-      if (viewMode === 'week') {
-        weekStart = addDays(selObj, -selObj.getDay());
-      } else {
-        currentYear = selObj.getFullYear();
-        currentMonth = selObj.getMonth();
-      }
-      render();
-      saveAll();
-    }
-
-    function openDeleteConfirm() {
-      if (!editingItem || editingItem.isRoutine) return;
-      document.getElementById('confirmDeleteModal').classList.add('open');
-    }
-    function confirmDelete() {
-      if (!editingItem || editingItem.isRoutine) return;
-      items = items.filter(i => i.id !== editingItem.id);
-      closeModal('confirmDeleteModal');
-      closeModal('editModal');
-      render();
-      saveAll();
-    }
-
-    function openCatModal() {
-      editingCatKey = null;
-      renderCats();
-      document.getElementById('catModal').classList.add('open');
-    }
-    function moveCategoryOrder(idx, dir) {
-      const targetIdx = idx + dir;
-      if (targetIdx < 0 || targetIdx >= catOrder.length) return;
-      const temp = catOrder[idx];
-      catOrder[idx] = catOrder[targetIdx];
-      catOrder[targetIdx] = temp;
-      renderCats();
-      render();
-      saveAll();
-    }
-    function renderCats() {
-      syncCatOrder();
-      const cList = document.getElementById('catList');
-      cList.innerHTML = '';
-
-      catOrder.forEach((k, idx) => {
-        const cat = categories[k];
-
-        if (editingCatKey === k) {
-          const editBox = document.createElement('div');
-          editBox.className = 'cat-edit-box';
-
-          const inputsRow = document.createElement('div');
-          inputsRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:8px;';
-
-          const nameInput = document.createElement('input');
-          nameInput.type = 'text';
-          nameInput.value = cat.name;
-          nameInput.style.cssText = 'flex:1; min-width:0; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;';
-
-          const colorInput = document.createElement('input');
-          colorInput.type = 'color';
-          colorInput.value = cat.color;
-          colorInput.style.cssText = 'width:42px; height:34px; padding:2px; border:1px solid #cbd5e1; border-radius:8px;';
-
-          inputsRow.appendChild(nameInput);
-          inputsRow.appendChild(colorInput);
-
-          const btnsRow = document.createElement('div');
-          btnsRow.style.cssText = 'display:flex; gap:6px;';
-
-          const cancelBtn = document.createElement('button');
-          cancelBtn.innerText = '취소';
-          cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
-          cancelBtn.onclick = () => { editingCatKey = null; renderCats(); };
-
-          const saveBtn = document.createElement('button');
-          saveBtn.innerText = '저장';
-          saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
-          saveBtn.onclick = () => {
-            const newName = nameInput.value.trim();
-            if (!newName) return;
-            categories[k].name = newName;
-            categories[k].color = colorInput.value;
-            editingCatKey = null;
-            renderCats();
-            render();
-            saveAll();
-          };
-
-          btnsRow.appendChild(cancelBtn);
-          btnsRow.appendChild(saveBtn);
-          editBox.appendChild(inputsRow);
-          editBox.appendChild(btnsRow);
-          cList.appendChild(editBox);
-          return;
-        }
-
-        const row = document.createElement('div');
-        row.className = 'list-row';
-
-        const main = document.createElement('div');
-        main.className = 'cat-row-main';
-        main.onclick = () => { editingCatKey = k; renderCats(); };
-        main.innerHTML = '<span class="color-dot" style="background:' + cat.color + ';"></span><span>' + cat.name + '</span>';
-
-        const actions = document.createElement('div');
-        actions.className = 'cat-row-actions';
-
-        const upBtn = document.createElement('button');
-        upBtn.className = 'btn-order';
-        upBtn.innerText = '↑';
-        upBtn.disabled = idx === 0;
-        upBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, -1); };
-
-        const downBtn = document.createElement('button');
-        downBtn.className = 'btn-order';
-        downBtn.innerText = '↓';
-        downBtn.disabled = idx === catOrder.length - 1;
-        downBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, 1); };
-
-        const del = document.createElement('button');
-        del.className = 'btn-del';
-        del.innerText = '삭제';
-        del.onclick = (e) => {
-          e.stopPropagation();
-          delete categories[k];
-          catOrder = catOrder.filter(x => x !== k);
-          if (editingCatKey === k) editingCatKey = null;
-          renderCats();
-          render();
-          saveAll();
-        };
-
-        actions.appendChild(upBtn);
-        actions.appendChild(downBtn);
-        actions.appendChild(del);
-        row.appendChild(main);
-        row.appendChild(actions);
-        cList.appendChild(row);
-      });
-    }
-    function addCategory() {
-      const name = document.getElementById('newCatName').value.trim();
-      const color = document.getElementById('newCatColor').value;
-      if (!name) return;
-      const newKey = 'c' + Date.now();
-      categories[newKey] = { name, color };
-      catOrder.push(newKey);
-      document.getElementById('newCatName').value = '';
-      renderCats();
-      render();
-      saveAll();
-    }
-
-    function openRoutineModal() {
-      editingRoutineId = null;
-      fillCatSelect('newRoutineCat');
-      document.getElementById('newRoutineStart').value = '';
-      document.getElementById('newRoutineEnd').value = '';
-      renderRoutines();
-      document.getElementById('routineModal').classList.add('open');
-    }
-    function formatRoutineRange(r) {
-      if (r.startDate && r.endDate) return r.startDate + ' ~ ' + r.endDate;
-      if (r.startDate) return r.startDate + ' ~ 계속';
-      if (r.endDate) return '~ ' + r.endDate + ' 까지';
-      return '매일 계속';
-    }
-    function renderRoutines() {
-      syncCatOrder();
-      const rList = document.getElementById('routineList');
-      rList.innerHTML = '';
-
-      routines.forEach(r => {
-        if (editingRoutineId === r.id) {
-          const editBox = document.createElement('div');
-          editBox.className = 'cat-edit-box';
-
-          const titleInput = document.createElement('input');
-          titleInput.type = 'text';
-          titleInput.value = r.title;
-          titleInput.placeholder = '루틴 이름';
-          titleInput.style.cssText = 'width:100%; min-width:0; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; margin-bottom:8px; background:#fff;';
-
-          const subRow = document.createElement('div');
-          subRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
-
-          const catSelect = document.createElement('select');
-          catSelect.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
-          catOrder.forEach(k => {
-            const opt = document.createElement('option');
-            opt.value = k;
-            opt.innerText = categories[k].name;
-            if (k === r.cat) opt.selected = true;
-            catSelect.appendChild(opt);
-          });
-
-          const timeInput = document.createElement('input');
-          timeInput.type = 'time';
-          timeInput.value = r.time || '09:00';
-          timeInput.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
-
-          subRow.appendChild(catSelect);
-          subRow.appendChild(timeInput);
-
-          const dateRow = document.createElement('div');
-          dateRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
-
-          const startWrap = document.createElement('div');
-          startWrap.style.cssText = 'flex:1; min-width:0;';
-          const startLabel = document.createElement('span');
-          startLabel.className = 'mini-label';
-          startLabel.innerText = '시작일 (선택)';
-          const startInput = document.createElement('input');
-          startInput.type = 'date';
-          startInput.value = r.startDate || '';
-          startInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
-          startWrap.appendChild(startLabel);
-          startWrap.appendChild(startInput);
-
-          const endWrap = document.createElement('div');
-          endWrap.style.cssText = 'flex:1; min-width:0;';
-          const endLabel = document.createElement('span');
-          endLabel.className = 'mini-label';
-          endLabel.innerText = '종료일 (선택)';
-          const endInput = document.createElement('input');
-          endInput.type = 'date';
-          endInput.value = r.endDate || '';
-          endInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
-          endWrap.appendChild(endLabel);
-          endWrap.appendChild(endInput);
-
-          dateRow.appendChild(startWrap);
-          dateRow.appendChild(endWrap);
-
-          const btnsRow = document.createElement('div');
-          btnsRow.style.cssText = 'display:flex; gap:6px;';
-
-          const cancelBtn = document.createElement('button');
-          cancelBtn.innerText = '취소';
-          cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
-          cancelBtn.onclick = () => { editingRoutineId = null; renderRoutines(); };
-
-          const saveBtn = document.createElement('button');
-          saveBtn.innerText = '저장';
-          saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
-          saveBtn.onclick = () => {
-            const newTitle = titleInput.value.trim();
-            if (!newTitle) return;
-            const s = startInput.value || '';
-            const e = endInput.value || '';
-            r.title = newTitle;
-            r.cat = catSelect.value;
-            r.time = timeInput.value;
-            r.startDate = s;
-            r.endDate = (s && e && e < s) ? s : e;
-            editingRoutineId = null;
-            renderRoutines();
-            render();
-            saveAll();
-          };
-
-          btnsRow.appendChild(cancelBtn);
-          btnsRow.appendChild(saveBtn);
-          editBox.appendChild(titleInput);
-          editBox.appendChild(subRow);
-          editBox.appendChild(dateRow);
-          editBox.appendChild(btnsRow);
-          rList.appendChild(editBox);
-          return;
-        }
-
-        const row = document.createElement('div');
-        row.className = 'list-row';
-
-        const main = document.createElement('div');
-        main.className = 'cat-row-main';
-        main.onclick = () => { editingRoutineId = r.id; renderRoutines(); };
-        main.innerHTML =
-          '<span class="color-dot" style="background:' + getCatColor(r.cat) + ';"></span>' +
-          '<div class="routine-info">' +
-            '<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>' +
-            '<span class="routine-sub">📅 ' + formatRoutineRange(r) + '</span>' +
-          '</div>';
-
-        const del = document.createElement('button');
-        del.className = 'btn-del';
-        del.innerText = '삭제';
-        del.onclick = (e) => {
-          e.stopPropagation();
-          routines = routines.filter(x => x.id !== r.id);
-          if (editingRoutineId === r.id) editingRoutineId = null;
-          renderRoutines();
-          render();
-          saveAll();
-        };
-        row.appendChild(main);
-        row.appendChild(del);
-        rList.appendChild(row);
-      });
-    }
-    function addRoutine() {
-      const title = document.getElementById('newRoutineTitle').value.trim();
-      const cat = document.getElementById('newRoutineCat').value;
-      const time = document.getElementById('newRoutineTime').value;
-      const startDate = document.getElementById('newRoutineStart').value || '';
-      const rawEnd = document.getElementById('newRoutineEnd').value || '';
-      const endDate = (startDate && rawEnd && rawEnd < startDate) ? startDate : rawEnd;
-      if (!title) return;
-      routines.push({ id: 'r' + Date.now(), title, cat, time, startDate, endDate });
-      document.getElementById('newRoutineTitle').value = '';
-      document.getElementById('newRoutineStart').value = '';
-      document.getElementById('newRoutineEnd').value = '';
-      renderRoutines();
-      render();
-      saveAll();
-    }
-
-    render();
-    startRealtimeSync(false);
-  const VAPID_KEY = "BGLwK5IrG1WhJDW5Zalcb0IJq4_6tz2fqYbjPiOavCScQRP3FAwAaqzB3R6ZHQ4U3ithL5la0o874jMRKzYdsxk";
-
-async function enablePushNotifications() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    alert('이 기기나 브라우저에서는 푸시 알림을 지원하지 않습니다.\n(아이폰/아이패드는 홈 화면에 추가한 앱으로 열어주세요!)');
-    return;
-  }
-  try {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-      alert('알림 권한이 거부되었습니다. 기기 설정에서 알림을 허용해주세요.');
-      return;
-    }
-    const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
-    const messaging = firebase.messaging();
-    const token = await messaging.getToken({
-      vapidKey: VAPID_KEY,
-      serviceWorkerRegistration: reg
-    });
-    if (token && docRef) {
-      await docRef.set({
-        fcmTokens: firebase.firestore.FieldValue.arrayUnion(token)
-      }, { merge: true });
-      alert('🔔 알림이 성공적으로 켜졌습니다!');
-    }
-  } catch (e) {
-    console.error('Push error:', e);
-    alert('알림 설정 중 오류가 발생했습니다: ' + e.message);
-  }
+<!-- 홈 화면 추가 배너 -->
+<div class="install-banner" id="installBanner">
+<div class="install-banner-text">📲 홈 화면에 추가해서 앱처럼 써보세요</div>
+<div class="install-banner-btns">
+<button class="btn-install" onclick="handleInstallClick()">홈 화면에 추가</button>
+<button class="btn-install-close" onclick="dismissInstallBanner()">✕</button>
+</div>
+</div>
+<div class="header">
+<div class="header-left">
+<button class="nav-btn" onclick="movePeriod(-1)"><</button>
+<h2 id="monthTitle">2026년 12월 5주차</h2>
+<button class="nav-btn" onclick="movePeriod(1)">></button>
+</div>
+<div class="header-btns">
+<button class="btn-mode" id="viewModeBtn" onclick="toggleViewMode()">월간</button>
+<button class="btn-small" onclick="openCatModal()">🏷 카테고리</button>
+<button class="btn-small" onclick="openRoutineModal()">🔁 루틴</button>
+</div>
+</div>
+<div class="cal-wrap">
+<div class="weekdays">
+<div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+</div>
+<div id="calendarBody"></div>
+</div>
+<div class="sync-badge" id="syncBadge">☁️ 클라우드 연결 중...</div>
+<div class="month-hint" id="monthHint" style="display:none;">날짜를 누르면 그날의 투두리스트가 나타나요 👇</div>
+<div class="panel" id="detailPanel">
+<div class="panel-head">
+<div class="panel-title-wrap">
+<h3 id="panelTitle">12월 27일</h3>
+<span class="holiday-name" id="panelHolidayName"></span>
+</div>
+<div class="panel-head-right">
+<button class="sort-toggle" id="sortToggleBtn" onclick="toggleSortMode()">📂 카테고리순</button>
+<button class="btn-add" onclick="openAddModal()">+ 추가</button>
+<button class="btn-close-panel" id="closePanelBtn" style="display:none;" onclick="closeMonthPanel()">✕</button>
+</div>
+</div>
+<div class="drag-tip">오른쪽 <strong>⠿</strong> 손잡이를 끌어 다른 일정 위에 놓으면 하위 일정, 카테고리 제목 위에 놓으면 카테고리 변경!</div>
+<div id="todoList"></div>
+<div class="mood-section">
+<div class="mood-label">
+<span class="mood-title-btn" onclick="openMoodLabelModal()">
+<span id="moodLabelText">Today is…</span>
+<span style="font-size:11px; color:#999;">✏️</span>
+</span>
+<span id="moodValueText" style="color:#888; font-weight:500;">선택 안 함</span>
+</div>
+<div class="mood-row" id="moodRow"></div>
+</div>
+</div>
+<!-- 하단 구석: 알림 켜기 (왼쪽) + 내 기기 간 연결하기 (오른쪽) -->
+<div class="footer-bar">
+<button class="btn-device-link" onclick="enablePushNotifications()">🔔 알림 켜기</button>
+<button class="btn-device-link" onclick="openDeviceLinkModal()">🔗 내 기기 간 연결하기</button>
+</div>
+<!-- 내 기기 간 연결하기 모달 -->
+<div class="modal-bg" id="deviceLinkModal" style="z-index: 280;">
+<div class="modal" style="max-width: 340px;">
+<h4 style="margin-bottom: 6px;">🔗 내 기기 간 연결하기</h4>
+<p style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 12px;">
+다른 기기(아이패드 등)에서 아래 <strong>내 연동 코드</strong>를 입력하면 이 기기와 실시간으로 동기화됩니다.
+</p>
+<div class="sync-code-box">
+<div style="font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 4px;">내 연동 코드</div>
+<div class="sync-code-value" id="mySyncCodeText">TDO-0000-0000</div>
+<div class="sync-code-sub" id="copyStatusText">복사해서 다른 기기에 붙여넣으세요</div>
+</div>
+<button class="btn-move-full" style="margin-bottom: 14px;" onclick="copyMySyncCode()">📋 내 연동 코드 복사하기</button>
+<hr style="border:none; border-top:1px solid #eee; margin: 12px 0;" />
+<div class="field">
+<label>다른 기기에서 발급받은 코드 입력</label>
+<input type="text" id="inputSyncCode" placeholder="예: TDO-7K4M-9X2P" autocapitalize="characters" style="text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;" />
+</div>
+<div class="modal-btns-col">
+<button class="btn-accent" onclick="connectWithSyncCode()">이 코드로 연결하기</button>
+<button class="btn-cancel" onclick="closeModal('deviceLinkModal')">닫기</button>
+</div>
+</div>
+</div>
+<!-- iOS / 수동 홈 화면 추가 안내 모달 -->
+<div class="modal-bg" id="installGuideModal" style="z-index: 300;">
+<div class="modal" style="max-width: 320px;">
+<h4 style="margin-bottom: 8px;">홈 화면에 추가하는 방법</h4>
+<div id="installGuideText" style="font-size: 13px; color: #444; line-height: 1.6;"></div>
+<div class="modal-btns">
+<button class="btn-save" onclick="closeModal('installGuideModal')">확인</button>
+</div>
+</div>
+</div>
+<!-- 동기화 여부 선택 모달 -->
+<div class="modal-bg" id="syncChoiceModal" style="z-index: 250;">
+<div class="modal" style="max-width: 320px; text-align: center;">
+<h4 id="syncChoiceTitle" style="margin-bottom: 6px;">어디까지 적용할까요?</h4>
+<p id="syncChoiceDesc" style="font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 4px;"></p>
+<div class="modal-btns-col">
+<button class="btn-accent" onclick="applyPendingDrop('today')">이 날(오늘)만 하위 일정으로 넣기</button>
+<button class="btn-save" onclick="applyPendingDrop('all')">모든 날(전체 루틴/연일)에 적용</button>
+<button class="btn-cancel" onclick="cancelPendingDrop()">취소</button>
+</div>
+</div>
+</div>
+<!-- 기분/성취도 라벨 수정 모달 -->
+<div class="modal-bg" id="moodLabelModal">
+<div class="modal" style="max-width: 320px;">
+<h4>항목 이름 수정</h4>
+<div class="field">
+<label>원하는 이름으로 바꿔보세요</label>
+<input type="text" id="editMoodLabelInput" placeholder="예: Today is…, 집중도, 컨디션" />
+</div>
+<div class="modal-btns">
+<button class="btn-cancel" onclick="closeModal('moodLabelModal')">취소</button>
+<button class="btn-save" onclick="saveMoodLabel()">저장</button>
+</div>
+</div>
+</div>
+<!-- 일정 추가 모달 -->
+<div class="modal-bg" id="addModal">
+<div class="modal">
+<h4>새 일정 추가</h4>
+<div class="field">
+<label>일정 이름</label>
+<input type="text" id="addTitle" placeholder="예: 제주, 버스, 기차" />
+</div>
+<div class="field">
+<label>카테고리</label>
+<select id="addCat"></select>
+</div>
+<div class="field">
+<label>시작 날짜</label>
+<input type="date" id="addStart" />
+</div>
+<label class="check-row">
+<input type="checkbox" id="addMultiDay" onchange="toggleAddMultiDay()" />
+<span>여러 날(연일) 일정이에요</span>
+</label>
+<div class="field" id="addEndWrap" style="display:none;">
+<label>끝나는 날</label>
+<input type="date" id="addEnd" />
+</div>
+<div class="field">
+<label>시간 설정</label>
+<input type="time" id="addTime" />
+</div>
+<div class="field">
+<label>메모</label>
+<textarea id="addMemo" rows="2" placeholder="부가사항 (선택)"></textarea>
+</div>
+<div class="modal-btns">
+<button class="btn-cancel" onclick="closeModal('addModal')">취소</button>
+<button class="btn-save" onclick="addNewItem()">추가</button>
+</div>
+</div>
+</div>
+<!-- 일정 수정 모달 -->
+<div class="modal-bg" id="editModal">
+<div class="modal">
+<h4>일정 수정</h4>
+<div class="field">
+<label>일정 이름</label>
+<input type="text" id="editTitle" />
+</div>
+<div class="field">
+<label>카테고리</label>
+<select id="editCat"></select>
+</div>
+<div id="editDateSection">
+<div class="field">
+<label>시작 날짜</label>
+<input type="date" id="editStart" />
+</div>
+<label class="check-row">
+<input type="checkbox" id="editMultiDay" onchange="toggleEditMultiDay()" />
+<span>여러 날(연일) 일정이에요</span>
+</label>
+<div class="field" id="editEndWrap" style="display:none;">
+<label>끝나는 날</label>
+<input type="date" id="editEnd" />
+</div>
+</div>
+<div class="field">
+<label>시간 설정</label>
+<input type="time" id="editTime" />
+</div>
+<div class="field">
+<label>메모 (부가사항)</label>
+<textarea id="editMemo" rows="2"></textarea>
+</div>
+<button class="btn-move-full" id="editMoveBtn" onclick="openMoveDateModal()">📅 다른 날 하기</button>
+<button class="btn-delete-full" id="editDelBtn" onclick="openDeleteConfirm()">삭제하기</button>
+<div class="modal-btns">
+<button class="btn-cancel" onclick="closeModal('editModal')">취소</button>
+<button class="btn-save" onclick="saveEdit()">저장</button>
+</div>
+</div>
+</div>
+<!-- 다른 날 하기(일정 이동) 팝업 -->
+<div class="modal-bg" id="moveDateModal" style="z-index: 200;">
+<div class="modal" style="max-width: 310px;">
+<h4 style="margin-bottom: 6px;">다른 날로 옮기기</h4>
+<p style="font-size: 12px; color: #666; margin-bottom: 12px;">일정 내용·카테고리·시간·메모가 그대로 이동해요.</p>
+<div class="field">
+<label>이동할 날짜</label>
+<input type="date" id="moveTargetDate" />
+</div>
+<div class="modal-btns-col">
+<button class="btn-accent" onclick="moveItemToTomorrow()">내일로 미루기</button>
+<button class="btn-save" onclick="confirmMoveItem()">선택한 날짜로 이동</button>
+<button class="btn-cancel" onclick="closeModal('moveDateModal')">취소</button>
+</div>
+</div>
+</div>
+<!-- 삭제 / 루틴 생략 확인 팝업 -->
+<div class="modal-bg" id="confirmDeleteModal" style="z-index: 200;">
+<div class="modal" style="max-width: 300px; text-align: center;">
+<h4 style="margin-bottom: 8px;">삭제하시겠습니까?</h4>
+<p style="font-size: 13px; color: #777; margin-bottom: 16px;">삭제된 일정은 복구할 수 없습니다.</p>
+<div class="modal-btns" style="margin-top: 0;">
+<button class="btn-cancel" onclick="closeModal('confirmDeleteModal')">취소</button>
+<button class="btn-danger" onclick="confirmDelete()">확인</button>
+</div>
+</div>
+</div>
+<!-- 카테고리 설정 모달 -->
+<div class="modal-bg" id="catModal">
+<div class="modal">
+<h4>카테고리 설정</h4>
+<p style="font-size:11px; color:#888; margin-bottom:10px;">카테고리를 누르면 이름과 색상을 수정할 수 있어요.</p>
+<div id="catList"></div>
+<hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
+<div class="field" style="display:flex; gap:8px; align-items:flex-end;">
+<div style="flex:1; min-width:0;">
+<label>새 카테고리 이름</label>
+<input type="text" id="newCatName" placeholder="예: 운동, 알바" />
+</div>
+<div style="flex-shrink:0;">
+<label>색상</label>
+<input type="color" id="newCatColor" value="#A7F3D0" style="width:48px; height:38px; padding:2px;" />
+</div>
+</div>
+<div class="modal-btns">
+<button class="btn-cancel" onclick="closeModal('catModal')">닫기</button>
+<button class="btn-save" onclick="addCategory()">추가</button>
+</div>
+</div>
+</div>
+<!-- 루틴 관리 모달 -->
+<div class="modal-bg" id="routineModal">
+<div class="modal">
+<h4>매일 루틴 관리</h4>
+<p style="font-size:11px; color:#888; margin-bottom:10px;">루틴을 누르면 이름·시간·카테고리·시작일·종료일을 수정할 수 있어요.</p>
+<div id="routineList"></div>
+<hr style="border:none; border-top:1px solid #eee; margin:12px 0;" />
+<div class="field">
+<label>새 루틴 이름</label>
+<input type="text" id="newRoutineTitle" placeholder="예: 저녁약" />
+</div>
+<div class="field" style="display:flex; gap:8px;">
+<div style="flex:1; min-width:0;">
+<label>카테고리</label>
+<select id="newRoutineCat"></select>
+</div>
+<div style="flex:1; min-width:0;">
+<label>매일 시간</label>
+<input type="time" id="newRoutineTime" value="19:00" />
+</div>
+</div>
+<div class="field" style="display:flex; gap:8px;">
+<div style="flex:1; min-width:0;">
+<label>시작일 (선택)</label>
+<input type="date" id="newRoutineStart" />
+</div>
+<div style="flex:1; min-width:0;">
+<label>종료일 (선택)</label>
+<input type="date" id="newRoutineEnd" />
+</div>
+</div>
+<div class="modal-btns">
+<button class="btn-cancel" onclick="closeModal('routineModal')">닫기</button>
+<button class="btn-save" onclick="addRoutine()">루틴 추가</button>
+</div>
+</div>
+</div>
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script>
+const STORAGE_KEY = 'tdo_web_v1';
+const SYNC_CODE_KEY = 'tdo_sync_code_v1';
+const VAPID_KEY = "BGLwK5IrG1WhJDW5Zalcb0IJq4_6tz2fqYbjPiOavCScQRP3FAwAaqzB3R6ZHQ4U3ithL5la0o874jMRKzYdsxk";
+// ===== 기기별 고유 연동 코드 생성 / 조회 =====
+function generateSyncCode() {
+const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let p1 = '', p2 = '';
+for (let i = 0; i < 4; i++) {
+p1 += chars.charAt(Math.floor(Math.random() * chars.length));
+p2 += chars.charAt(Math.floor(Math.random() * chars.length));
 }
-  </script>
+return 'TDO-' + p1 + '-' + p2;
+}
+function normalizeSyncCode(code) {
+return (code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+}
+let syncCode = localStorage.getItem(SYNC_CODE_KEY);
+if (!syncCode) {
+syncCode = generateSyncCode();
+localStorage.setItem(SYNC_CODE_KEY, syncCode);
+}
+// ===== Firebase 설정 =====
+const firebaseConfig = {
+apiKey: "AIzaSyDX0d7mg4QZyPpInb4ylQ8JShZKu1-hE1c",
+authDomain: "tdoconnect-ee90b.firebaseapp.com",
+projectId: "tdoconnect-ee90b",
+storageBucket: "tdoconnect-ee90b.firebasestorage.app",
+messagingSenderId: "55083159670",
+appId: "1:55083159670:web:8efc7f3a6898defb42cf57"
+};
+let db = null;
+let docRef = null;
+let unsubscribeSnapshot = null;
+let isRemoteUpdate = false;
+let lastLocalSaveAt = 0;
+try {
+firebase.initializeApp(firebaseConfig);
+db = firebase.firestore();
+docRef = db.collection('tdo').doc(syncCode);
+} catch (e) {
+console.error('Firebase init error:', e);
+}
+// ===== 웹 푸시 알림 켜기 =====
+async function enablePushNotifications() {
+if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+alert('이 기기나 브라우저에서는 푸시 알림을 지원하지 않습니다.\n(아이폰/아이패드는 홈 화면에 추가한 앱으로 열어주세요!)');
+return;
+}
+try {
+const permission = await Notification.requestPermission();
+if (permission !== 'granted') {
+alert('알림 권한이 거부되었습니다. 기기 설정에서 알림을 허용해주세요.');
+return;
+}
+const reg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+const messaging = firebase.messaging();
+const token = await messaging.getToken({
+vapidKey: VAPID_KEY,
+serviceWorkerRegistration: reg
+});
+if (token && docRef) {
+await docRef.set({
+fcmTokens: firebase.firestore.FieldValue.arrayUnion(token)
+}, { merge: true });
+alert('🔔 알림이 성공적으로 켜졌습니다!');
+}
+} catch (e) {
+console.error('Push error:', e);
+alert('알림 설정 중 오류가 발생했습니다: ' + e.message);
+}
+}
+function openDeviceLinkModal() {
+document.getElementById('mySyncCodeText').innerText = syncCode;
+document.getElementById('copyStatusText').innerText = '복사해서 다른 기기에 붙여넣으세요';
+document.getElementById('inputSyncCode').value = '';
+document.getElementById('deviceLinkModal').classList.add('open');
+}
+async function copyMySyncCode() {
+const statusEl = document.getElementById('copyStatusText');
+try {
+await navigator.clipboard.writeText(syncCode);
+statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
+} catch (e) {
+const ta = document.createElement('textarea');
+ta.value = syncCode;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand('copy');
+document.body.removeChild(ta);
+statusEl.innerText = '✅ 복사되었어요! 다른 기기에서 붙여넣으세요.';
+}
+}
+function connectWithSyncCode() {
+const rawInput = document.getElementById('inputSyncCode').value;
+const newCode = normalizeSyncCode(rawInput);
+if (!newCode || newCode.length < 4) {
+alert('올바른 연동 코드를 입력해주세요. (예: TDO-7K4M-9X2P)');
+return;
+}
+if (newCode === syncCode) {
+closeModal('deviceLinkModal');
+return;
+}
+syncCode = newCode;
+localStorage.setItem(SYNC_CODE_KEY, syncCode);
+lastLocalSaveAt = 0;
+if (db) {
+docRef = db.collection('tdo').doc(syncCode);
+setSyncBadge('☁️ ' + syncCode + ' 연결 중...', '#6366f1');
+startRealtimeSync(true);
+}
+closeModal('deviceLinkModal');
+}
+// ===== 홈 화면에 추가 (Android 자동 설치 + iOS 안내) =====
+let deferredPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+const installBanner = document.getElementById('installBanner');
+function initInstallBanner() {
+if (isStandalone) return;
+if (localStorage.getItem('tdo_install_dismissed') === '1') return;
+installBanner.classList.add('show');
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+e.preventDefault();
+deferredPrompt = e;
+if (!isStandalone) installBanner.classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+deferredPrompt = null;
+installBanner.classList.remove('show');
+});
+function dismissInstallBanner() {
+installBanner.classList.remove('show');
+localStorage.setItem('tdo_install_dismissed', '1');
+}
+async function handleInstallClick() {
+if (deferredPrompt) {
+deferredPrompt.prompt();
+const { outcome } = await deferredPrompt.userChoice;
+if (outcome === 'accepted') installBanner.classList.remove('show');
+deferredPrompt = null;
+return;
+}
+const guideText = document.getElementById('installGuideText');
+if (isIOS) {
+guideText.innerHTML =
+'1. Safari 화면 아래의 <strong>공유 버튼(□↑)</strong>을 누르세요.
+' +
+'2. 아래로 내려 <strong>홈 화면에 추가</strong>를 선택하세요.
+' +
+'3. 오른쪽 위 <strong>추가</strong>를 누르면 완료!';
+} else {
+guideText.innerHTML =
+'1. 브라우저 오른쪽 위의 <strong>메뉴(⋮)</strong>를 누르세요.
+' +
+'2. <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 누르면 완료!';
+}
+document.getElementById('installGuideModal').classList.add('open');
+}
+initInstallBanner();
+// 2026~2030년 대한민국 공휴일 (대체공휴일 포함)
+const KR_HOLIDAYS = {
+'2026-01-01': '신정',
+'2026-02-16': '설날 연휴',
+'2026-02-17': '설날',
+'2026-02-18': '설날 연휴',
+'2026-03-01': '삼일절',
+'2026-03-02': '대체공휴일(삼일절)',
+'2026-05-05': '어린이날',
+'2026-05-24': '부처님오신날',
+'2026-05-25': '대체공휴일(부처님오신날)',
+'2026-06-03': '지방선거일',
+'2026-06-06': '현충일',
+'2026-08-15': '광복절',
+'2026-08-17': '대체공휴일(광복절)',
+'2026-09-24': '추석 연휴',
+'2026-09-25': '추석',
+'2026-09-26': '추석 연휴',
+'2026-10-03': '개천절',
+'2026-10-05': '대체공휴일(개천절)',
+'2026-10-09': '한글날',
+'2026-12-25': '크리스마스',
+'2027-01-01': '신정',
+'2027-02-06': '설날 연휴',
+'2027-02-07': '설날',
+'2027-02-08': '설날 연휴',
+'2027-02-09': '대체공휴일(설날)',
+'2027-03-01': '삼일절',
+'2027-05-05': '어린이날',
+'2027-05-13': '부처님오신날',
+'2027-06-06': '현충일',
+'2027-08-15': '광복절',
+'2027-08-16': '대체공휴일(광복절)',
+'2027-09-14': '추석 연휴',
+'2027-09-15': '추석',
+'2027-09-16': '추석 연휴',
+'2027-10-03': '개천절',
+'2027-10-04': '대체공휴일(개천절)',
+'2027-10-09': '한글날',
+'2027-10-11': '대체공휴일(한글날)',
+'2027-12-25': '크리스마스',
+'2027-12-27': '대체공휴일(크리스마스)',
+'2028-01-01': '신정',
+'2028-01-26': '설날 연휴',
+'2028-01-27': '설날',
+'2028-01-28': '설날 연휴',
+'2028-03-01': '삼일절',
+'2028-04-12': '국회의원선거일',
+'2028-05-02': '부처님오신날',
+'2028-05-05': '어린이날',
+'2028-06-06': '현충일',
+'2028-08-15': '광복절',
+'2028-10-02': '추석 연휴',
+'2028-10-03': '추석 · 개천절',
+'2028-10-04': '추석 연휴',
+'2028-10-05': '대체공휴일(추석)',
+'2028-10-09': '한글날',
+'2028-12-25': '크리스마스',
+'2029-01-01': '신정',
+'2029-02-12': '설날 연휴',
+'2029-02-13': '설날',
+'2029-02-14': '설날 연휴',
+'2029-03-01': '삼일절',
+'2029-05-05': '어린이날',
+'2029-05-07': '대체공휴일(어린이날)',
+'2029-05-20': '부처님오신날',
+'2029-05-21': '대체공휴일(부처님오신날)',
+'2029-06-06': '현충일',
+'2029-08-15': '광복절',
+'2029-09-21': '추석 연휴',
+'2029-09-22': '추석',
+'2029-09-23': '추석 연휴',
+'2029-09-24': '대체공휴일(추석)',
+'2029-10-03': '개천절',
+'2029-10-09': '한글날',
+'2029-12-25': '크리스마스',
+'2030-01-01': '신정',
+'2030-02-02': '설날 연휴',
+'2030-02-03': '설날',
+'2030-02-04': '설날 연휴',
+'2030-02-05': '대체공휴일(설날)',
+'2030-03-01': '삼일절',
+'2030-05-05': '어린이날',
+'2030-05-06': '대체공휴일(어린이날)',
+'2030-05-09': '부처님오신날',
+'2030-06-06': '현충일',
+'2030-08-15': '광복절',
+'2030-09-11': '추석 연휴',
+'2030-09-12': '추석',
+'2030-09-13': '추석 연휴',
+'2030-10-03': '개천절',
+'2030-10-09': '한글날',
+'2030-12-25': '크리스마스'
+};
+function getHolidayName(dateStr) { return KR_HOLIDAYS[dateStr] || ''; }
+function fmtDate(d) {
+const y = d.getFullYear();
+const m = String(d.getMonth() + 1).padStart(2, '0');
+const day = String(d.getDate()).padStart(2, '0');
+return y + '-' + m + '-' + day;
+}
+function parseDate(s) {
+const [y, m, d] = s.split('-').map(Number);
+return new Date(y, m - 1, d);
+}
+function addDays(dateObj, n) {
+const d = new Date(dateObj);
+d.setDate(d.getDate() + n);
+return d;
+}
+function getWeekOfMonth(dateObj) {
+const firstDay = new Date(dateObj.getFullYear(), dateObj.getMonth(), 1);
+const offset = firstDay.getDay();
+return Math.ceil((dateObj.getDate() + offset) / 7);
+}
+function shortTitle(text) {
+if (!text) return '';
+return text.length >= 5 ? text.slice(0, 4) + '…' : text;
+}
+const TODAY_STR = fmtDate(new Date());
+let viewMode = 'week';
+const todayObj = parseDate(TODAY_STR);
+let weekStart = addDays(todayObj, -todayObj.getDay());
+let currentYear = todayObj.getFullYear();
+let currentMonth = todayObj.getMonth();
+let selectedDateStr = TODAY_STR;
+const defaultData = {
+categories: {
+brown:  { name: '약',   color: '#C8A28E' },
+blue:   { name: '공부', color: '#93C5FD' },
+yellow: { name: '약속', color: '#FDE68A' },
+purple: { name: '여행', color: '#C4B5FD' }
+},
+catOrder: ['brown', 'blue', 'yellow', 'purple'],
+routines: [
+{ id: 'r1', title: '아침약', cat: 'brown', time: '07:00', startDate: '', endDate: '' },
+{ id: 'r2', title: '점심약', cat: 'brown', time: '11:00', startDate: '', endDate: '' }
+],
+items: [
+{ id: 1, title: '제주', cat: 'purple', type: 'event', start: '2026-12-27', end: '2026-12-28', time: '', memo: '', done: false },
+{ id: 4, title: '서울 → 제주 비행기', cat: 'purple', type: 'todo', start: '2026-12-27', end: '2026-12-27', time: '09:14', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
+{ id: 5, title: '제주 → 서울 비행기', cat: 'purple', type: 'todo', start: '2026-12-28', end: '2026-12-28', time: '08:05', memo: '', done: false, parentRef: 'item:1', parentScope: 'today' },
+{ id: 2, title: '영어단어', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '14:00', memo: 'Day 12~14 암기', done: true },
+{ id: 3, title: '알고리즘', cat: 'blue', type: 'todo', start: TODAY_STR, end: TODAY_STR, time: '16:00', memo: '프로그래머스 2문제', done: false }
+],
+routineStates: {},
+moods: {},
+moodLabel: 'Today is…'
+};
+let loaded = null;
+try {
+const raw = localStorage.getItem(STORAGE_KEY);
+if (raw) loaded = JSON.parse(raw);
+} catch (e) {}
+let categories = (loaded && loaded.categories && Object.keys(loaded.categories).length > 0)
+? loaded.categories : defaultData.categories;
+let catOrder = (loaded && Array.isArray(loaded.catOrder)) ? loaded.catOrder : Object.keys(categories);
+let routines = (loaded && loaded.routines) ? loaded.routines : defaultData.routines;
+let items = (loaded && loaded.items) ? loaded.items : defaultData.items;
+let routineStates = (loaded && loaded.routineStates) ? loaded.routineStates : defaultData.routineStates;
+let moods = (loaded && loaded.moods) ? loaded.moods : defaultData.moods;
+let moodLabel = (loaded && loaded.moodLabel) ? loaded.moodLabel : defaultData.moodLabel;
+function syncCatOrder() {
+if (!Array.isArray(catOrder)) catOrder = [];
+catOrder = catOrder.filter(k => categories && categories[k]);
+Object.keys(categories).forEach(k => {
+if (!catOrder.includes(k)) catOrder.push(k);
+});
+}
+syncCatOrder();
+const moodColors = [
+'#A8D0F0', '#B3D7EC', '#BEDEE8', '#C9E5E4', '#D4ECE0',
+'#E2E6D6', '#F0DFCD', '#F6D3C4', '#FBC7BB', '#FFBCB3'
+];
+let editingItem = null;
+let editingCatKey = null;
+let editingRoutineId = null;
+let sortMode = 'category';
+let pendingDrop = null;
+function setSyncBadge(text, color) {
+const badge = document.getElementById('syncBadge');
+if (!badge) return;
+badge.innerText = text;
+if (color) badge.style.color = color;
+}
+function applyDataPayload(data) {
+if (!data) return;
+if (data.categories && Object.keys(data.categories).length > 0) categories = data.categories;
+if (Array.isArray(data.catOrder)) catOrder = data.catOrder;
+if (Array.isArray(data.routines)) routines = data.routines;
+if (Array.isArray(data.items)) items = data.items;
+if (data.routineStates && typeof data.routineStates === 'object') routineStates = data.routineStates;
+if (data.moods && typeof data.moods === 'object') moods = data.moods;
+if (typeof data.moodLabel === 'string' && data.moodLabel.trim()) moodLabel = data.moodLabel;
+syncCatOrder();
+localStorage.setItem(STORAGE_KEY, JSON.stringify({
+categories, catOrder, routines, items, routineStates, moods, moodLabel
+}));
+}
+function saveAll() {
+syncCatOrder();
+lastLocalSaveAt = Date.now();
+const payload = {
+categories, catOrder, routines, items, routineStates, moods, moodLabel,
+updatedAt: lastLocalSaveAt
+};
+localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+if (docRef && !isRemoteUpdate) {
+setSyncBadge('☁️ 동기화 저장 중...', '#6366f1');
+docRef.set(payload, { merge: true }).then(() => {
+setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
+}).catch(err => {
+console.error('Firestore save error:', err);
+setSyncBadge('⚠️ 오프라인 (기기에 저장됨 ' + tStr + ')', '#f59e0b');
+});
+} else {
+setSyncBadge('💾 기기에 저장됨 (' + tStr + ')', '#4caf50');
+}
+}
+function startRealtimeSync(isManualSwitch) {
+if (!docRef) {
+setSyncBadge('💾 기기에 자동 저장됨', '#4caf50');
+return;
+}
+if (unsubscribeSnapshot) {
+unsubscribeSnapshot();
+unsubscribeSnapshot = null;
+}
+unsubscribeSnapshot = docRef.onSnapshot((snap) => {
+if (!snap.exists) {
+if (isManualSwitch) {
+alert('아직 저장된 데이터가 없는 코드입니다. 현재 기기의 일정을 이 코드로 새로 저장할게요!');
+}
+saveAll();
+return;
+}
+const remote = snap.data();
+if (!isManualSwitch && remote && remote.updatedAt && remote.updatedAt < lastLocalSaveAt) {
+return;
+}
+isRemoteUpdate = true;
+applyDataPayload(remote);
+render();
+isRemoteUpdate = false;
+const tStr = new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'});
+setSyncBadge('☁️ 실시간 동기화됨 (' + tStr + ')', '#4caf50');
+}, (err) => {
+console.error('Firestore listen error:', err);
+setSyncBadge('⚠️ 동기화 연결 실패 (로컬 저장 사용 중)', '#e53935');
+});
+}
+function openMoodLabelModal() {
+document.getElementById('editMoodLabelInput').value = moodLabel;
+document.getElementById('moodLabelModal').classList.add('open');
+setTimeout(() => document.getElementById('editMoodLabelInput').focus(), 100);
+}
+function saveMoodLabel() {
+const val = document.getElementById('editMoodLabelInput').value.trim();
+if (val) moodLabel = val;
+closeModal('moodLabelModal');
+render();
+saveAll();
+}
+function toggleViewMode() {
+if (viewMode === 'week') {
+viewMode = 'month';
+const mid = addDays(weekStart, 3);
+currentYear = mid.getFullYear();
+currentMonth = mid.getMonth();
+selectedDateStr = null;
+} else {
+viewMode = 'week';
+if (!selectedDateStr) selectedDateStr = TODAY_STR;
+const selObj = parseDate(selectedDateStr);
+weekStart = addDays(selObj, -selObj.getDay());
+}
+render();
+}
+function movePeriod(dir) {
+if (viewMode === 'week') {
+weekStart = addDays(weekStart, dir * 7);
+selectedDateStr = fmtDate(weekStart);
+} else {
+const d = new Date(currentYear, currentMonth + dir, 1);
+currentYear = d.getFullYear();
+currentMonth = d.getMonth();
+selectedDateStr = null;
+}
+render();
+}
+function closeMonthPanel() { selectedDateStr = null; render(); }
+function toggleSortMode() { sortMode = sortMode === 'category' ? 'time' : 'category'; render(); }
+function getCatColor(catKey) { return categories[catKey] ? categories[catKey].color : '#ccc'; }
+function getCatName(catKey) { return categories[catKey] ? categories[catKey].name : '기타'; }
+function getRefKey(t) {
+return t.isRoutine ? ('routine:' + t.routineId) : ('item:' + t.id);
+}
+function getParentInfo(t, dateStr) {
+if (t.isRoutine) {
+const r = routines.find(x => x.id === t.routineId);
+const st = routineStates[dateStr + '_' + t.routineId] || {};
+if (st.parentRef !== undefined) return { parentRef: st.parentRef, scope: 'today' };
+if (r && r.parentRef) return { parentRef: r.parentRef, scope: 'all' };
+return { parentRef: null, scope: null };
+} else {
+if (!t.parentRef) return { parentRef: null, scope: null };
+if (t.parentScope === 'today' && t.parentDate && t.parentDate !== dateStr) {
+return { parentRef: null, scope: null };
+}
+return { parentRef: t.parentRef, scope: t.parentScope || 'all' };
+}
+}
+function isRoutineActiveOnDate(r, dateStr) {
+if (r.startDate && dateStr < r.startDate) return false;
+if (r.endDate && dateStr > r.endDate) return false;
+return true;
+}
+function getTodosForDate(dateStr) {
+const rTodos = routines
+.filter(r => {
+if (!isRoutineActiveOnDate(r, dateStr)) return false;
+const key = dateStr + '' + r.id;
+return !(routineStates[key] && routineStates[key].skip);
+})
+.map(r => {
+const key = dateStr + '' + r.id;
+const st = routineStates[key] || {};
+return {
+id: key, isRoutine: true, routineId: r.id,
+title: st.title !== undefined ? st.title : r.title,
+cat: st.cat !== undefined ? st.cat : r.cat,
+type: 'todo', start: dateStr, end: dateStr,
+time: st.time !== undefined ? st.time : r.time,
+memo: st.memo || '',
+done: !!st.done
+};
+});
+const dayItems = items
+.filter(i => {
+const endDate = i.end || i.start;
+if (i.parentRef && i.parentScope === 'all') {
+if (i.parentRef.startsWith('routine:')) {
+const rId = i.parentRef.split(':')[1];
+const pRoutine = routines.find(x => x.id === rId);
+if (pRoutine && isRoutineActiveOnDate(pRoutine, dateStr)) return true;
+}
+if (i.parentRef.startsWith('item:')) {
+const pId = Number(i.parentRef.split(':')[1]);
+const pItem = items.find(x => x.id === pId);
+if (pItem) {
+const pEnd = pItem.end || pItem.start;
+if (dateStr >= pItem.start && dateStr <= pEnd) return true;
+}
+}
+}
+return dateStr >= i.start && dateStr <= endDate;
+})
+.map(i => {
+const isMulti = (i.end || i.start) > i.start;
+const isAllChild = i.parentRef && i.parentScope === 'all';
+if (isMulti || isAllChild) {
+const doneMap = i.doneByDate || {};
+return { ...i, done: !!doneMap[dateStr], _dateKey: dateStr };
+}
+return i;
+});
+return [...rTodos, ...dayItems];
+}
+function clearParent(t, dateStr) {
+if (t.isRoutine) {
+const stKey = dateStr + '_' + t.routineId;
+if (!routineStates[stKey]) routineStates[stKey] = {};
+const r = routines.find(x => x.id === t.routineId);
+if (stKey && routineStates[stKey].parentRef) {
+delete routineStates[stKey].parentRef;
+} else if (r && r.parentRef) {
+routineStates[stKey].parentRef = null;
+}
+} else {
+const target = items.find(i => i.id === t.id);
+if (target) {
+target.parentRef = null;
+target.parentScope = null;
+target.parentDate = null;
+}
+}
+render();
+saveAll();
+}
+function assignParent(child, target, scope, dateStr) {
+const targetRef = getRefKey(target);
+if (child.isRoutine) {
+if (scope === 'all') {
+const r = routines.find(x => x.id === child.routineId);
+if (r) r.parentRef = targetRef;
+const stKey = dateStr + '' + child.routineId;
+if (routineStates[stKey]) delete routineStates[stKey].parentRef;
+} else {
+const stKey = dateStr + '' + child.routineId;
+if (!routineStates[stKey]) routineStates[stKey] = {};
+routineStates[stKey].parentRef = targetRef;
+}
+} else {
+const cItem = items.find(i => i.id === child.id);
+if (cItem) {
+cItem.parentRef = targetRef;
+cItem.parentScope = scope;
+cItem.parentDate = scope === 'today' ? dateStr : null;
+if (scope === 'today') {
+cItem.start = dateStr;
+cItem.end = dateStr;
+}
+}
+}
+render();
+saveAll();
+}
+function changeItemCategory(t, newCatKey) {
+if (!t || !newCatKey || t.cat === newCatKey) return;
+if (t.isRoutine) {
+const stKey = selectedDateStr + '_' + t.routineId;
+if (!routineStates[stKey]) routineStates[stKey] = {};
+routineStates[stKey].cat = newCatKey;
+} else {
+const target = items.find(i => i.id === t.id);
+if (target) target.cat = newCatKey;
+}
+render();
+saveAll();
+}
+function handleDropAttempt(child, target) {
+if (!child || !target || !selectedDateStr) return;
+if (getRefKey(child) === getRefKey(target)) return;
+const isTargetMulti = !target.isRoutine && target.end && target.end > target.start;
+const isChildMulti = !child.isRoutine && child.end && child.end > child.start;
+if (target.isRoutine || child.isRoutine || isTargetMulti || isChildMulti) {
+pendingDrop = { child, target };
+document.getElementById('syncChoiceTitle').innerText = '하위 일정 동기화';
+document.getElementById('syncChoiceDesc').innerHTML =
+'<strong>' + child.title + '</strong>을(를) <strong>' + target.title + '</strong> 아래에 넣습니다.
+모든 날에 적용할까요, 이 날(' + selectedDateStr.slice(5) + ')만 적용할까요?';
+document.getElementById('syncChoiceModal').classList.add('open');
+} else {
+assignParent(child, target, 'today', selectedDateStr);
+}
+}
+function applyPendingDrop(scope) {
+if (!pendingDrop) return;
+assignParent(pendingDrop.child, pendingDrop.target, scope, selectedDateStr);
+pendingDrop = null;
+closeModal('syncChoiceModal');
+}
+function cancelPendingDrop() {
+pendingDrop = null;
+closeModal('syncChoiceModal');
+}
+let activeDrag = null;
+function startDrag(e, t, rowEl) {
+e.stopPropagation();
+e.preventDefault();
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+const ghost = document.createElement('div');
+ghost.className = 'drag-ghost';
+ghost.innerText = '↳ ' + t.title;
+ghost.style.left = clientX + 'px';
+ghost.style.top = clientY + 'px';
+document.body.appendChild(ghost);
+rowEl.classList.add('dragging');
+activeDrag = { t, rowEl, ghost, currentTargetEl: null };
+document.addEventListener('touchmove', onDragMove, { passive: false });
+document.addEventListener('touchend', onDragEnd);
+document.addEventListener('mousemove', onDragMove);
+document.addEventListener('mouseup', onDragEnd);
+}
+function onDragMove(e) {
+if (!activeDrag) return;
+e.preventDefault();
+const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+activeDrag.ghost.style.left = clientX + 'px';
+activeDrag.ghost.style.top = clientY + 'px';
+const els = document.elementsFromPoint(clientX, clientY);
+const targetRow = els.find(el => el.classList && el.classList.contains('todo-item') && el !== activeDrag.rowEl);
+const targetCat = els.find(el => el.classList && el.classList.contains('cat-title') && el.dataset.catKey);
+const nextTarget = targetRow || targetCat || null;
+if (activeDrag.currentTargetEl && activeDrag.currentTargetEl !== nextTarget) {
+activeDrag.currentTargetEl.classList.remove('drop-target');
+}
+if (nextTarget) {
+nextTarget.classList.add('drop-target');
+activeDrag.currentTargetEl = nextTarget;
+} else {
+activeDrag.currentTargetEl = null;
+}
+}
+function onDragEnd() {
+if (!activeDrag) return;
+const { t, rowEl, ghost, currentTargetEl } = activeDrag;
+if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+rowEl.classList.remove('dragging');
+if (currentTargetEl) {
+currentTargetEl.classList.remove('drop-target');
+if (currentTargetEl.classList.contains('cat-title') && currentTargetEl.dataset.catKey) {
+changeItemCategory(t, currentTargetEl.dataset.catKey);
+} else if (currentTargetEl.classList.contains('todo-item')) {
+const targetRef = currentTargetEl.dataset.refKey;
+const todayTodos = getTodosForDate(selectedDateStr);
+const targetObj = todayTodos.find(x => getRefKey(x) === targetRef);
+if (targetObj) handleDropAttempt(t, targetObj);
+}
+}
+document.removeEventListener('touchmove', onDragMove);
+document.removeEventListener('touchend', onDragEnd);
+document.removeEventListener('mousemove', onDragMove);
+document.removeEventListener('mouseup', onDragEnd);
+activeDrag = null;
+}
+function buildWeekBlock(wStartDate, isWeekMode) {
+const weekBlock = document.createElement('div');
+weekBlock.className = 'week-block';
+const dateRow = document.createElement('div');
+dateRow.className = 'date-row';
+const evLayer = document.createElement('div');
+evLayer.className = 'event-layer';
+const todoRow = document.createElement('div');
+todoRow.className = 'todo-row';
+const weekDates = [];
+for (let i = 0; i < 7; i++) weekDates.push(fmtDate(addDays(wStartDate, i)));
+const selColIdx = selectedDateStr ? weekDates.indexOf(selectedDateStr) : -1;
+if (selColIdx !== -1) {
+const overlay = document.createElement('div');
+overlay.className = 'day-sel-overlay';
+overlay.style.left = (selColIdx * (100 / 7)) + '%';
+overlay.style.width = (100 / 7) + '%';
+weekBlock.appendChild(overlay);
+}
+weekDates.forEach(dStr => {
+const dObj = parseDate(dStr);
+const dayNum = dObj.getDate();
+const isOtherMonth = !isWeekMode && (dObj.getMonth() !== currentMonth);
+const isHoliday = !!getHolidayName(dStr);
+const dCell = document.createElement('div');
+const tCell = document.createElement('div');
+const dayTodos = getTodosForDate(dStr);
+const total = dayTodos.length;
+const doneTodos = dayTodos.filter(t => t.done);
+const pct = total === 0 ? 0 : Math.round((doneTodos.length / total) * 100);
+const dayMood = moods[dStr];
+const bgColor = dayMood ? moodColors[dayMood - 1] + '55' : 'transparent';
+dCell.className = 'date-top-cell' + (isOtherMonth ? ' other-month' : '');
+dCell.style.background = bgColor;
+dCell.onclick = () => {
+if (viewMode === 'month' && selectedDateStr === dStr) selectedDateStr = null;
+else selectedDateStr = dStr;
+render();
+};
+let progressHTML = '';
+if (total > 0) {
+const fills = doneTodos.map(t => {
+const w = (1 / total) * 100;
+return '<div style="width:' + w + '%; background:' + getCatColor(t.cat) + ';"></div>';
+}).join('');
+const text = pct === 100 ? '' : pct + '%';
+progressHTML = '<div class="progress-box"><div class="progress-fill">' + fills + '</div><div class="progress-text">' + text + '</div></div>';
+}
+const numClass = 'day-num' + (dStr === TODAY_STR ? ' today' : '') + (isHoliday ? ' holiday' : '');
+dCell.innerHTML = '<div class="' + numClass + '">' + dayNum + '</div>' + progressHTML;
+tCell.className = 'todo-cell' + (isWeekMode ? ' week-mode' : '') + (isOtherMonth ? ' other-month' : '');
+tCell.style.background = bgColor;
+tCell.onclick = dCell.onclick;
+const blockTodos = dayTodos.filter(t => t.type !== 'event').sort((a, b) => {
+if (sortMode === 'time') {
+return (a.time || '99:99').localeCompare(b.time || '99:99');
+} else {
+const idxA = catOrder.indexOf(a.cat);
+const idxB = catOrder.indexOf(b.cat);
+const orderA = idxA === -1 ? 9999 : idxA;
+const orderB = idxB === -1 ? 9999 : idxB;
+if (orderA !== orderB) return orderA - orderB;
+return (a.time || '99:99').localeCompare(b.time || '99:99');
+}
+});
+blockTodos.forEach(t => {
+const b = document.createElement('div');
+b.className = 'todo-block' + (t.done ? ' done' : '');
+if (t.done) b.style.background = getCatColor(t.cat);
+b.innerText = shortTitle(t.title);
+tCell.appendChild(b);
+});
+dateRow.appendChild(dCell);
+todoRow.appendChild(tCell);
+});
+const wStartStr = weekDates[0];
+const wEndStr = weekDates[6];
+items.filter(i => i.type === 'event').forEach(ev => {
+const evEnd = ev.end || ev.start;
+if (evEnd < wStartStr || ev.start > wEndStr) return;
+const visStart = ev.start < wStartStr ? wStartStr : ev.start;
+const visEnd = evEnd > wEndStr ? wEndStr : evEnd;
+const startCol = weekDates.indexOf(visStart) + 1;
+const endCol = weekDates.indexOf(visEnd) + 2;
+const doneMap = ev.doneByDate || {};
+const visDates = weekDates.slice(startCol - 1, endCol - 1);
+const allVisDone = visDates.length > 0 && visDates.every(d => !!doneMap[d]);
+const bar = document.createElement('div');
+bar.className = 'event-bar-span ' + (allVisDone ? 'done' : 'pending');
+bar.style.gridColumn = startCol + ' / ' + endCol;
+bar.style.background = getCatColor(ev.cat);
+bar.innerText = (allVisDone ? '✓ ' : '') + ev.title;
+evLayer.appendChild(bar);
+});
+weekBlock.appendChild(dateRow);
+weekBlock.appendChild(evLayer);
+weekBlock.appendChild(todoRow);
+return weekBlock;
+}
+function buildTodoRowEl(t, showCatPill, isSub) {
+const row = document.createElement('div');
+row.className = 'todo-item' + (t.done ? ' done' : '') + (isSub ? ' is-sub' : '');
+row.dataset.refKey = getRefKey(t);
+const cb = document.createElement('div');
+cb.className = 'checkbox';
+cb.style.borderColor = getCatColor(t.cat);
+if (t.done) {
+cb.style.background = getCatColor(t.cat);
+cb.innerText = '✓';
+}
+cb.onclick = (e) => { e.stopPropagation(); toggleDone(t); };
+const content = document.createElement('div');
+content.className = 'todo-content';
+content.onclick = () => openEditModal(t);
+const metaParts = [];
+if (t.time) metaParts.push('⏰ ' + t.time);
+if (t.memo) metaParts.push('📝 ' + t.memo);
+const pillHTML = showCatPill
+? '<span class="cat-pill" style="background:' + getCatColor(t.cat) + ';">' + getCatName(t.cat) + '</span>'
+: '';
+const isMulti = t.end && t.end > t.start;
+const spanHTML = isMulti
+? '<span class="span-badge">' + t.start.slice(5) + '~' + t.end.slice(5) + '</span>'
+: '';
+content.innerHTML =
+'<div class="todo-title">' + t.title + spanHTML + pillHTML + '</div>' +
+(metaParts.length ? '<div class="todo-meta">' + metaParts.join(' · ') + '</div>' : '');
+row.appendChild(cb);
+row.appendChild(content);
+if (isSub) {
+const unsubBtn = document.createElement('button');
+unsubBtn.className = 'btn-unsub';
+unsubBtn.innerText = '꺼내기';
+unsubBtn.onclick = (e) => {
+e.stopPropagation();
+clearParent(t, selectedDateStr);
+};
+row.appendChild(unsubBtn);
+} else {
+const handle = document.createElement('div');
+handle.className = 'drag-handle';
+handle.innerText = '⠿';
+handle.addEventListener('touchstart', (e) => startDrag(e, t, row), { passive: false });
+handle.addEventListener('mousedown', (e) => startDrag(e, t, row));
+row.appendChild(handle);
+}
+return row;
+}
+function renderGroupWithSubs(container, groupTodos, allTodayTodos, showCatPill) {
+const refSet = new Set(allTodayTodos.map(getRefKey));
+const topTodos = groupTodos.filter(t => {
+const p = getParentInfo(t, selectedDateStr);
+return !p.parentRef || !refSet.has(p.parentRef);
+});
+topTodos.forEach(parent => {
+const wrap = document.createElement('div');
+wrap.className = 'todo-wrap';
+wrap.appendChild(buildTodoRowEl(parent, showCatPill, false));
+const parentKey = getRefKey(parent);
+const children = allTodayTodos.filter(c => {
+if (getRefKey(c) === parentKey) return false;
+const p = getParentInfo(c, selectedDateStr);
+return p.parentRef === parentKey;
+});
+children.forEach(child => {
+wrap.appendChild(buildTodoRowEl(child, showCatPill, true));
+});
+container.appendChild(wrap);
+});
+}
+function render() {
+syncCatOrder();
+const calBody = document.getElementById('calendarBody');
+calBody.innerHTML = '';
+const viewModeBtn = document.getElementById('viewModeBtn');
+const monthTitle = document.getElementById('monthTitle');
+if (viewMode === 'week') {
+viewModeBtn.innerText = '월간';
+const midDate = addDays(weekStart, 3);
+const weekNum = getWeekOfMonth(midDate);
+monthTitle.innerText = midDate.getFullYear() + '년 ' + (midDate.getMonth() + 1) + '월 ' + weekNum + '주차';
+calBody.appendChild(buildWeekBlock(weekStart, true));
+} else {
+viewModeBtn.innerText = '주간';
+monthTitle.innerText = currentYear + '년 ' + (currentMonth + 1) + '월';
+const firstOfMonth = new Date(currentYear, currentMonth, 1);
+const lastOfMonth = new Date(currentYear, currentMonth + 1, 0);
+let cur = addDays(firstOfMonth, -firstOfMonth.getDay());
+while (cur <= lastOfMonth || cur.getDay() !== 0) {
+calBody.appendChild(buildWeekBlock(cur, false));
+cur = addDays(cur, 7);
+if (cur > lastOfMonth && cur.getDay() === 0) break;
+}
+}
+const detailPanel = document.getElementById('detailPanel');
+const monthHint = document.getElementById('monthHint');
+const closePanelBtn = document.getElementById('closePanelBtn');
+if (!selectedDateStr) {
+detailPanel.classList.add('hidden');
+monthHint.style.display = 'block';
+return;
+}
+detailPanel.classList.remove('hidden');
+monthHint.style.display = 'none';
+closePanelBtn.style.display = viewMode === 'month' ? 'inline-block' : 'none';
+const selObj = parseDate(selectedDateStr);
+const panelTitleEl = document.getElementById('panelTitle');
+const panelHolidayEl = document.getElementById('panelHolidayName');
+const hName = getHolidayName(selectedDateStr);
+panelTitleEl.innerText = (selObj.getMonth() + 1) + '월 ' + selObj.getDate() + '일';
+if (hName) {
+panelTitleEl.classList.add('holiday');
+panelHolidayEl.innerText = hName;
+} else {
+panelTitleEl.classList.remove('holiday');
+panelHolidayEl.innerText = '';
+}
+document.getElementById('sortToggleBtn').innerText =
+sortMode === 'category' ? '📂 카테고리순' : '⏰ 시간순';
+const list = document.getElementById('todoList');
+list.innerHTML = '';
+const todayTodos = getTodosForDate(selectedDateStr);
+if (todayTodos.length === 0) {
+list.innerHTML = '<div style="font-size:13px; color:#aaa; padding:10px 0;">등록된 일정이 없어요.</div>';
+} else if (sortMode === 'category') {
+const renderedIds = new Set();
+catOrder.forEach(catKey => {
+const groupTodos = todayTodos.filter(t => t.cat === catKey);
+const refSet = new Set(todayTodos.map(getRefKey));
+const hasVisibleTop = groupTodos.some(t => {
+const p = getParentInfo(t, selectedDateStr);
+return !p.parentRef || !refSet.has(p.parentRef);
+});
+if (!hasVisibleTop) return;
+const groupDiv = document.createElement('div');
+groupDiv.className = 'cat-group';
+const titleDiv = document.createElement('div');
+titleDiv.className = 'cat-title';
+titleDiv.dataset.catKey = catKey;
+titleDiv.innerText = '- ' + categories[catKey].name;
+groupDiv.appendChild(titleDiv);
+groupTodos.forEach(t => renderedIds.add(t.id));
+renderGroupWithSubs(groupDiv, groupTodos, todayTodos, false);
+list.appendChild(groupDiv);
+});
+const uncategorized = todayTodos.filter(t => !renderedIds.has(t.id));
+if (uncategorized.length > 0) {
+const groupDiv = document.createElement('div');
+groupDiv.className = 'cat-group';
+const titleDiv = document.createElement('div');
+titleDiv.className = 'cat-title';
+titleDiv.innerText = '- 기타';
+groupDiv.appendChild(titleDiv);
+renderGroupWithSubs(groupDiv, uncategorized, todayTodos, false);
+list.appendChild(groupDiv);
+}
+} else {
+const sorted = [...todayTodos].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+renderGroupWithSubs(list, sorted, todayTodos, true);
+}
+document.getElementById('moodLabelText').innerText = moodLabel;
+const moodRow = document.getElementById('moodRow');
+moodRow.innerHTML = '';
+const currentMood = moods[selectedDateStr] || null;
+document.getElementById('moodValueText').innerText = currentMood ? currentMood + '점 (다시 누르면 취소)' : '선택 안 함';
+for (let i = 1; i <= 10; i++) {
+const c = document.createElement('div');
+c.className = 'mood-circle' + (currentMood === i ? ' active' : '');
+c.style.background = moodColors[i - 1];
+c.innerText = i;
+c.onclick = () => {
+if (moods[selectedDateStr] === i) delete moods[selectedDateStr];
+else moods[selectedDateStr] = i;
+render();
+saveAll();
+};
+moodRow.appendChild(c);
+}
+}
+function toggleDone(t) {
+if (t.isRoutine) {
+if (!routineStates[t.id]) routineStates[t.id] = {};
+routineStates[t.id].done = !t.done;
+} else {
+const target = items.find(i => i.id === t.id);
+if (target) {
+const isMulti = (target.end || target.start) > target.start;
+const isAllChild = target.parentRef && target.parentScope === 'all';
+if (isMulti || isAllChild) {
+const dKey = t._dateKey || selectedDateStr || TODAY_STR;
+if (!target.doneByDate) target.doneByDate = {};
+target.doneByDate[dKey] = !target.doneByDate[dKey];
+} else {
+target.done = !target.done;
+}
+}
+}
+render();
+saveAll();
+}
+function fillCatSelect(selectId) {
+syncCatOrder();
+const sel = document.getElementById(selectId);
+sel.innerHTML = '';
+catOrder.forEach(k => {
+const opt = document.createElement('option');
+opt.value = k;
+opt.innerText = categories[k].name;
+sel.appendChild(opt);
+});
+}
+function closeModal(id) {
+document.getElementById(id).classList.remove('open');
+if (id === 'catModal') editingCatKey = null;
+if (id === 'routineModal') editingRoutineId = null;
+}
+function openAddModal() {
+fillCatSelect('addCat');
+document.getElementById('addTitle').value = '';
+const defaultDate = selectedDateStr || TODAY_STR;
+document.getElementById('addStart').value = defaultDate;
+document.getElementById('addEnd').value = defaultDate;
+document.getElementById('addMultiDay').checked = false;
+document.getElementById('addEndWrap').style.display = 'none';
+document.getElementById('addTime').value = '';
+document.getElementById('addMemo').value = '';
+document.getElementById('addModal').classList.add('open');
+}
+function toggleAddMultiDay() {
+const checked = document.getElementById('addMultiDay').checked;
+document.getElementById('addEndWrap').style.display = checked ? 'block' : 'none';
+if (checked) {
+const s = document.getElementById('addStart').value;
+if (document.getElementById('addEnd').value < s) {
+document.getElementById('addEnd').value = s;
+}
+}
+}
+function addNewItem() {
+const title = document.getElementById('addTitle').value.trim();
+const cat = document.getElementById('addCat').value;
+const start = document.getElementById('addStart').value;
+const isMulti = document.getElementById('addMultiDay').checked;
+const end = isMulti ? document.getElementById('addEnd').value : start;
+const time = document.getElementById('addTime').value;
+const memo = document.getElementById('addMemo').value.trim();
+if (!title || !start) return;
+const finalEnd = end < start ? start : end;
+const type = finalEnd > start ? 'event' : 'todo';
+items.push({ id: Date.now(), title, cat, type, start, end: finalEnd, time, memo, done: false });
+closeModal('addModal');
+render();
+saveAll();
+}
+function openEditModal(t) {
+editingItem = t;
+document.getElementById('editTitle').value = t.title;
+fillCatSelect('editCat');
+document.getElementById('editCat').value = t.cat;
+document.getElementById('editTime').value = t.time || '';
+document.getElementById('editMemo').value = t.memo || '';
+const dateSec = document.getElementById('editDateSection');
+const editDelBtn = document.getElementById('editDelBtn');
+if (t.isRoutine) {
+dateSec.style.display = 'none';
+document.getElementById('editMoveBtn').style.display = 'none';
+editDelBtn.style.display = 'block';
+editDelBtn.innerText = '이 날만 생략하기';
+} else {
+dateSec.style.display = 'block';
+document.getElementById('editMoveBtn').style.display = 'block';
+editDelBtn.style.display = 'block';
+editDelBtn.innerText = '삭제하기';
+const endVal = t.end || t.start;
+const isMulti = endVal > t.start;
+document.getElementById('editStart').value = t.start;
+document.getElementById('editMultiDay').checked = isMulti;
+document.getElementById('editEnd').value = endVal;
+document.getElementById('editEndWrap').style.display = isMulti ? 'block' : 'none';
+}
+document.getElementById('editModal').classList.add('open');
+}
+function toggleEditMultiDay() {
+const checked = document.getElementById('editMultiDay').checked;
+document.getElementById('editEndWrap').style.display = checked ? 'block' : 'none';
+if (checked) {
+const s = document.getElementById('editStart').value;
+if (document.getElementById('editEnd').value < s) {
+document.getElementById('editEnd').value = s;
+}
+}
+}
+function saveEdit() {
+if (!editingItem) return;
+const newTitle = document.getElementById('editTitle').value.trim();
+const newCat = document.getElementById('editCat').value;
+const newTime = document.getElementById('editTime').value;
+const newMemo = document.getElementById('editMemo').value;
+if (editingItem.isRoutine) {
+if (!routineStates[editingItem.id]) routineStates[editingItem.id] = {};
+routineStates[editingItem.id].title = newTitle || editingItem.title;
+routineStates[editingItem.id].cat = newCat;
+routineStates[editingItem.id].time = newTime;
+routineStates[editingItem.id].memo = newMemo;
+} else {
+const target = items.find(i => i.id === editingItem.id);
+if (target) {
+const newStart = document.getElementById('editStart').value;
+const isMulti = document.getElementById('editMultiDay').checked;
+const rawEnd = isMulti ? document.getElementById('editEnd').value : newStart;
+const finalEnd = rawEnd < newStart ? newStart : rawEnd;
+target.title = newTitle || target.title;
+target.cat = newCat;
+target.time = newTime;
+target.memo = newMemo;
+target.start = newStart;
+target.end = finalEnd;
+target.type = finalEnd > newStart ? 'event' : 'todo';
+}
+}
+closeModal('editModal');
+render();
+saveAll();
+}
+function openMoveDateModal() {
+if (!editingItem || editingItem.isRoutine) return;
+const nextDay = fmtDate(addDays(parseDate(editingItem.start), 1));
+document.getElementById('moveTargetDate').value = nextDay;
+document.getElementById('moveDateModal').classList.add('open');
+}
+function moveItemToTomorrow() {
+if (!editingItem || editingItem.isRoutine) return;
+const base = selectedDateStr || editingItem.start;
+const tomorrow = fmtDate(addDays(parseDate(base), 1));
+document.getElementById('moveTargetDate').value = tomorrow;
+confirmMoveItem();
+}
+function confirmMoveItem() {
+if (!editingItem || editingItem.isRoutine) return;
+const newStart = document.getElementById('moveTargetDate').value;
+if (!newStart) return;
+const target = items.find(i => i.id === editingItem.id);
+if (target) {
+const oldStart = parseDate(target.start);
+const oldEnd = parseDate(target.end || target.start);
+const diffDays = Math.round((oldEnd - oldStart) / (1000 * 60 * 60 * 24));
+const newEnd = fmtDate(addDays(parseDate(newStart), Math.max(0, diffDays)));
+target.start = newStart;
+target.end = newEnd;
+target.done = false;
+if (target.parentScope === 'today' && target.parentDate) {
+target.parentDate = newStart;
+}
+}
+closeModal('moveDateModal');
+closeModal('editModal');
+selectedDateStr = newStart;
+const selObj = parseDate(newStart);
+if (viewMode === 'week') {
+weekStart = addDays(selObj, -selObj.getDay());
+} else {
+currentYear = selObj.getFullYear();
+currentMonth = selObj.getMonth();
+}
+render();
+saveAll();
+}
+function openDeleteConfirm() {
+if (!editingItem) return;
+const modal = document.getElementById('confirmDeleteModal');
+const titleEl = modal.querySelector('h4');
+const descEl = modal.querySelector('p');
+if (editingItem.isRoutine) {
+titleEl.innerText = '이 날만 생략하시겠습니까?';
+descEl.innerText = '다른 날의 루틴은 그대로 유지됩니다.';
+} else {
+titleEl.innerText = '삭제하시겠습니까?';
+descEl.innerText = '삭제된 일정은 복구할 수 없습니다.';
+}
+modal.classList.add('open');
+}
+function confirmDelete() {
+if (!editingItem) return;
+if (editingItem.isRoutine) {
+if (!routineStates[editingItem.id]) routineStates[editingItem.id] = {};
+routineStates[editingItem.id].skip = true;
+} else {
+items = items.filter(i => i.id !== editingItem.id);
+}
+closeModal('confirmDeleteModal');
+closeModal('editModal');
+render();
+saveAll();
+}
+function openCatModal() {
+editingCatKey = null;
+renderCats();
+document.getElementById('catModal').classList.add('open');
+}
+function moveCategoryOrder(idx, dir) {
+const targetIdx = idx + dir;
+if (targetIdx < 0 || targetIdx >= catOrder.length) return;
+const temp = catOrder[idx];
+catOrder[idx] = catOrder[targetIdx];
+catOrder[targetIdx] = temp;
+renderCats();
+render();
+saveAll();
+}
+function renderCats() {
+syncCatOrder();
+const cList = document.getElementById('catList');
+cList.innerHTML = '';
+catOrder.forEach((k, idx) => {
+const cat = categories[k];
+if (editingCatKey === k) {
+const editBox = document.createElement('div');
+editBox.className = 'cat-edit-box';
+const inputsRow = document.createElement('div');
+inputsRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:8px;';
+const nameInput = document.createElement('input');
+nameInput.type = 'text';
+nameInput.value = cat.name;
+nameInput.style.cssText = 'flex:1; min-width:0; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px;';
+const colorInput = document.createElement('input');
+colorInput.type = 'color';
+colorInput.value = cat.color;
+colorInput.style.cssText = 'width:42px; height:34px; padding:2px; border:1px solid #cbd5e1; border-radius:8px;';
+inputsRow.appendChild(nameInput);
+inputsRow.appendChild(colorInput);
+const btnsRow = document.createElement('div');
+btnsRow.style.cssText = 'display:flex; gap:6px;';
+const cancelBtn = document.createElement('button');
+cancelBtn.innerText = '취소';
+cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
+cancelBtn.onclick = () => { editingCatKey = null; renderCats(); };
+const saveBtn = document.createElement('button');
+saveBtn.innerText = '저장';
+saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+saveBtn.onclick = () => {
+const newName = nameInput.value.trim();
+if (!newName) return;
+categories[k].name = newName;
+categories[k].color = colorInput.value;
+editingCatKey = null;
+renderCats();
+render();
+saveAll();
+};
+btnsRow.appendChild(cancelBtn);
+btnsRow.appendChild(saveBtn);
+editBox.appendChild(inputsRow);
+editBox.appendChild(btnsRow);
+cList.appendChild(editBox);
+return;
+}
+const row = document.createElement('div');
+row.className = 'list-row';
+const main = document.createElement('div');
+main.className = 'cat-row-main';
+main.onclick = () => { editingCatKey = k; renderCats(); };
+main.innerHTML = '<span class="color-dot" style="background:' + cat.color + ';"></span><span>' + cat.name + '</span>';
+const actions = document.createElement('div');
+actions.className = 'cat-row-actions';
+const upBtn = document.createElement('button');
+upBtn.className = 'btn-order';
+upBtn.innerText = '↑';
+upBtn.disabled = idx === 0;
+upBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, -1); };
+const downBtn = document.createElement('button');
+downBtn.className = 'btn-order';
+downBtn.innerText = '↓';
+downBtn.disabled = idx === catOrder.length - 1;
+downBtn.onclick = (e) => { e.stopPropagation(); moveCategoryOrder(idx, 1); };
+const del = document.createElement('button');
+del.className = 'btn-del';
+del.innerText = '삭제';
+del.onclick = (e) => {
+e.stopPropagation();
+delete categories[k];
+catOrder = catOrder.filter(x => x !== k);
+if (editingCatKey === k) editingCatKey = null;
+renderCats();
+render();
+saveAll();
+};
+actions.appendChild(upBtn);
+actions.appendChild(downBtn);
+actions.appendChild(del);
+row.appendChild(main);
+row.appendChild(actions);
+cList.appendChild(row);
+});
+}
+function addCategory() {
+const name = document.getElementById('newCatName').value.trim();
+const color = document.getElementById('newCatColor').value;
+if (!name) return;
+const newKey = 'c' + Date.now();
+categories[newKey] = { name, color };
+catOrder.push(newKey);
+document.getElementById('newCatName').value = '';
+renderCats();
+render();
+saveAll();
+}
+function openRoutineModal() {
+editingRoutineId = null;
+fillCatSelect('newRoutineCat');
+document.getElementById('newRoutineStart').value = '';
+document.getElementById('newRoutineEnd').value = '';
+renderRoutines();
+document.getElementById('routineModal').classList.add('open');
+}
+function formatRoutineRange(r) {
+if (r.startDate && r.endDate) return r.startDate + ' ~ ' + r.endDate;
+if (r.startDate) return r.startDate + ' ~ 계속';
+if (r.endDate) return '~ ' + r.endDate + ' 까지';
+return '매일 계속';
+}
+function renderRoutines() {
+syncCatOrder();
+const rList = document.getElementById('routineList');
+rList.innerHTML = '';
+routines.forEach(r => {
+if (editingRoutineId === r.id) {
+const editBox = document.createElement('div');
+editBox.className = 'cat-edit-box';
+const titleInput = document.createElement('input');
+titleInput.type = 'text';
+titleInput.value = r.title;
+titleInput.placeholder = '루틴 이름';
+titleInput.style.cssText = 'width:100%; min-width:0; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; margin-bottom:8px; background:#fff;';
+const subRow = document.createElement('div');
+subRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+const catSelect = document.createElement('select');
+catSelect.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
+catOrder.forEach(k => {
+const opt = document.createElement('option');
+opt.value = k;
+opt.innerText = categories[k].name;
+if (k === r.cat) opt.selected = true;
+catSelect.appendChild(opt);
+});
+const timeInput = document.createElement('input');
+timeInput.type = 'time';
+timeInput.value = r.time || '09:00';
+timeInput.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
+subRow.appendChild(catSelect);
+subRow.appendChild(timeInput);
+const dateRow = document.createElement('div');
+dateRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
+const startWrap = document.createElement('div');
+startWrap.style.cssText = 'flex:1; min-width:0;';
+const startLabel = document.createElement('span');
+startLabel.className = 'mini-label';
+startLabel.innerText = '시작일 (선택)';
+const startInput = document.createElement('input');
+startInput.type = 'date';
+startInput.value = r.startDate || '';
+startInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
+startWrap.appendChild(startLabel);
+startWrap.appendChild(startInput);
+const endWrap = document.createElement('div');
+endWrap.style.cssText = 'flex:1; min-width:0;';
+const endLabel = document.createElement('span');
+endLabel.className = 'mini-label';
+endLabel.innerText = '종료일 (선택)';
+const endInput = document.createElement('input');
+endInput.type = 'date';
+endInput.value = r.endDate || '';
+endInput.style.cssText = 'width:100%; padding:6px 7px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px;';
+endWrap.appendChild(endLabel);
+endWrap.appendChild(endInput);
+dateRow.appendChild(startWrap);
+dateRow.appendChild(endWrap);
+const btnsRow = document.createElement('div');
+btnsRow.style.cssText = 'display:flex; gap:6px;';
+const cancelBtn = document.createElement('button');
+cancelBtn.innerText = '취소';
+cancelBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#e2e8f0; color:#475569; font-size:12px; font-weight:600; cursor:pointer;';
+cancelBtn.onclick = () => { editingRoutineId = null; renderRoutines(); };
+const saveBtn = document.createElement('button');
+saveBtn.innerText = '저장';
+saveBtn.style.cssText = 'flex:1; padding:6px; border:none; border-radius:6px; background:#333; color:#fff; font-size:12px; font-weight:600; cursor:pointer;';
+saveBtn.onclick = () => {
+const newTitle = titleInput.value.trim();
+if (!newTitle) return;
+const s = startInput.value || '';
+const e = endInput.value || '';
+r.title = newTitle;
+r.cat = catSelect.value;
+r.time = timeInput.value;
+r.startDate = s;
+r.endDate = (s && e && e < s) ? s : e;
+editingRoutineId = null;
+renderRoutines();
+render();
+saveAll();
+};
+btnsRow.appendChild(cancelBtn);
+btnsRow.appendChild(saveBtn);
+editBox.appendChild(titleInput);
+editBox.appendChild(subRow);
+editBox.appendChild(dateRow);
+editBox.appendChild(btnsRow);
+rList.appendChild(editBox);
+return;
+}
+const row = document.createElement('div');
+row.className = 'list-row';
+const main = document.createElement('div');
+main.className = 'cat-row-main';
+main.onclick = () => { editingRoutineId = r.id; renderRoutines(); };
+main.innerHTML =
+'<span class="color-dot" style="background:' + getCatColor(r.cat) + ';"></span>' +
+'<div class="routine-info">' +
+'<span>[' + getCatName(r.cat) + '] ' + r.title + ' (⏰ ' + (r.time || '-') + ')</span>' +
+'<span class="routine-sub">📅 ' + formatRoutineRange(r) + '</span>' +
+'</div>';
+const del = document.createElement('button');
+del.className = 'btn-del';
+del.innerText = '삭제';
+del.onclick = (e) => {
+e.stopPropagation();
+routines = routines.filter(x => x.id !== r.id);
+if (editingRoutineId === r.id) editingRoutineId = null;
+renderRoutines();
+render();
+saveAll();
+};
+row.appendChild(main);
+row.appendChild(del);
+rList.appendChild(row);
+});
+}
+function addRoutine() {
+const title = document.getElementById('newRoutineTitle').value.trim();
+const cat = document.getElementById('newRoutineCat').value;
+const time = document.getElementById('newRoutineTime').value;
+const startDate = document.getElementById('newRoutineStart').value || '';
+const rawEnd = document.getElementById('newRoutineEnd').value || '';
+const endDate = (startDate && rawEnd && rawEnd < startDate) ? startDate : rawEnd;
+if (!title) return;
+routines.push({ id: 'r' + Date.now(), title, cat, time, startDate, endDate });
+document.getElementById('newRoutineTitle').value = '';
+document.getElementById('newRoutineStart').value = '';
+document.getElementById('newRoutineEnd').value = '';
+renderRoutines();
+render();
+saveAll();
+}
+render();
+startRealtimeSync(false);
+</script>
 </body>
 </html>
