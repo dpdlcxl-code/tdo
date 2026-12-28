@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="icon" type="image/png" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -1746,8 +1744,14 @@
         c.style.background = moodColors[i - 1];
         c.innerText = i;
         c.onclick = () => {
-          if (moods[selectedDateStr] === i) delete moods[selectedDateStr];
-          else moods[selectedDateStr] = i;
+          if (Number(moods[selectedDateStr]) === i) {
+            delete moods[selectedDateStr];
+            if (docRef && !isRemoteUpdate) {
+              docRef.update({ ['moods.' + selectedDateStr]: firebase.firestore.FieldValue.delete() }).catch(() => {});
+            }
+          } else {
+            moods[selectedDateStr] = i;
+          }
           render();
           saveAll();
         };
