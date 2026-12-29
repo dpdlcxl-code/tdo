@@ -11,12 +11,3 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
-  const title = (payload.notification && payload.notification.title) || 'TDO 일정 알림';
-  const options = {
-    body: (payload.notification && payload.notification.body) || '예정된 일정을 확인해보세요!',
-    icon: '/icon-192.png'
-  };
-  self.registration.showNotification(title, options);
-});
