@@ -7,13 +7,12 @@ admin.initializeApp({
 
 const db = admin.firestore();
 
-// 한국 시간(KST) 기준 현재 날짜(YYYY-MM-DD)와 시각(HH:MM) 구하기
 function getKSTNow() {
   const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const dateStr = now.toISOString().slice(0, 10);
   const hours = now.getUTCHours();
   const mins = now.getUTCMinutes();
-  return { dateStr, nowTotalMins: hours * 60 + mins };
+  return { dateStr, nowStr: `${String(hours).padStart(2,'0')}:${String(mins).padStart(2,'0')}`, nowTotalMins: hours * 60 + mins };
 }
 
 function toMins(timeStr) {
@@ -23,12 +22,16 @@ function toMins(timeStr) {
 }
 
 async function run() {
-  const { dateStr, nowTotalMins } = getKSTNow();
+  const { dateStr, nowStr, nowTotalMins } = getKSTNow();
+  console.log(`=== 실행 시각(KST): ${dateStr} ${nowStr} ===`);
+
   const snapshot = await db.collection('tdo').get();
+  console.log(`총 문서 수: ${snapshot.size}`);
 
   for (const doc of snapshot.docs) {
     const data = doc.data();
     const tokens = data.fcmTokens || [];
+    console.log(`\n문서 [${doc.id}] / 토큰 수: ${tokens.length}`);
     if (tokens.length === 0) continue;
 
     const toNotify = [];
@@ -37,6 +40,7 @@ async function run() {
     (data.items || []).forEach(item => {
       if (item.start <= dateStr && (item.end || item.start) >= dateStr && item.time && !item.done) {
         const m = toMins(item.time);
+        console.log(`  - 오늘 일정: "${item.title}" / 시간: ${item.time} / 완료: ${item.done}`);
         if (m !== null && nowTotalMins >= m && nowTotalMins < m + 5) {
           toNotify.push({ title: item.title, time: item.time });
         }
@@ -52,21 +56,28 @@ async function run() {
 
       const t = st.time !== undefined ? st.time : r.time;
       const m = toMins(t);
+      console.log(`  - 오늘 루틴: "${st.title || r.title}" / 시간: ${t}`);
       if (m !== null && nowTotalMins >= m && nowTotalMins < m + 5) {
         toNotify.push({ title: st.title || r.title, time: t });
       }
     });
 
-    // 알림 발송
+    console.log(`  => 발송 대상 수: ${toNotify.length}`);
+
     for (const n of toNotify) {
-      await admin.messaging().sendEachForMulticast({
+      const res = await admin.messaging().sendEachForMulticast({
         tokens,
         notification: {
           title: `TDO · ${n.time}`,
           body: `${n.title} 할 시간이에요!`
         }
       });
-      console.log(`Sent to ${doc.id}: ${n.title}`);
+      console.log(`  => 발송 결과: 성공 ${res.successCount} / 실패 ${res.failureCount}`);
+      if (res.failureCount > 0) {
+        res.responses.forEach((r, i) => {
+          if (!r.success) console.log(`     실패 원인[${i}]:`, r.error.message);
+        });
+      }
     }
   }
 }
