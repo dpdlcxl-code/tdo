@@ -260,8 +260,14 @@
       background-color: #fff; color: #333; -webkit-appearance: none; appearance: none;
     }
     .field input[type="date"], .field input[type="time"] { min-height: 38px; line-height: 1.4; text-align: left; }
-    .time-select-row { display: flex; align-items: center; gap: 6px; }
-    .time-select-row select { flex: 1; min-width: 0; }
+    .time-select-row { display: inline-flex; align-items: center; gap: 4px; }
+    .time-select-row select {
+      width: 68px !important;
+      flex: none !important;
+      padding: 8px 4px !important;
+      text-align: center;
+      text-align-last: center;
+    }
     .time-select-sep { font-weight: 700; color: #666; flex-shrink: 0; }
 
     .field input[type="color"] { -webkit-appearance: auto; appearance: auto; }
@@ -2270,7 +2276,7 @@
           const timeWrap = document.createElement('div');
           timeWrap.style.cssText = 'flex:1.2; min-width:0; display:flex; align-items:center; gap:3px;';
           const rHourSel = document.createElement('select');
-          rHourSel.style.cssText = 'flex:1; min-width:0; padding:7px 4px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff;';
+          rHourSel.style.cssText = 'width:58px; flex:none; padding:7px 2px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff; text-align:center; text-align-last:center;';
           for (let h = 0; h < 24; h++) {
             const opt = document.createElement('option');
             const val = String(h).padStart(2, '0');
@@ -2279,7 +2285,7 @@
             rHourSel.appendChild(opt);
           }
           const rMinSel = document.createElement('select');
-          rMinSel.style.cssText = 'flex:1; min-width:0; padding:7px 4px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff;';
+          rMinSel.style.cssText = 'width:58px; flex:none; padding:7px 2px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff; text-align:center; text-align-last:center;';
           for (let m = 0; m < 60; m += 5) {
             const opt = document.createElement('option');
             const val = String(m).padStart(2, '0');
