@@ -259,6 +259,10 @@
       background-color: #fff; color: #333; -webkit-appearance: none; appearance: none;
     }
     .field input[type="date"], .field input[type="time"] { min-height: 38px; line-height: 1.4; text-align: left; }
+    .time-select-row { display: flex; align-items: center; gap: 6px; }
+    .time-select-row select { flex: 1; min-width: 0; }
+    .time-select-sep { font-weight: 700; color: #666; flex-shrink: 0; }
+
     .field input[type="color"] { -webkit-appearance: auto; appearance: auto; }
 
     .check-row {
@@ -491,7 +495,12 @@
       </div>
       <div class="field">
         <label>시간 설정</label>
-        <input type="time" id="addTime" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
+        <input type="hidden" id="addTime" />
+        <div class="time-select-row">
+          <select id="addTimeH" onchange="syncTimeFromSelect('addTime','addTimeH','addTimeM')"></select>
+          <span class="time-select-sep">:</span>
+          <select id="addTimeM" onchange="syncTimeFromSelect('addTime','addTimeH','addTimeM')"></select>
+        </div>
       </div>
       <div class="field">
         <label>메모</label>
@@ -532,7 +541,12 @@
       </div>
       <div class="field">
         <label>시간 설정</label>
-        <input type="time" id="editTime" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
+        <input type="hidden" id="editTime" />
+        <div class="time-select-row">
+          <select id="editTimeH" onchange="syncTimeFromSelect('editTime','editTimeH','editTimeM')"></select>
+          <span class="time-select-sep">:</span>
+          <select id="editTimeM" onchange="syncTimeFromSelect('editTime','editTimeH','editTimeM')"></select>
+        </div>
       </div>
       <div class="field">
         <label>메모 (부가사항)</label>
@@ -618,7 +632,12 @@
         </div>
         <div style="flex:1; min-width:0;">
           <label>매일 시간</label>
-          <input type="time" id="newRoutineTime" value="19:00" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
+          <input type="hidden" id="newRoutineTime" value="19:00" />
+          <div class="time-select-row">
+            <select id="newRoutineTimeH" onchange="syncTimeFromSelect('newRoutineTime','newRoutineTimeH','newRoutineTimeM')"></select>
+            <span class="time-select-sep">:</span>
+            <select id="newRoutineTimeM" onchange="syncTimeFromSelect('newRoutineTime','newRoutineTimeH','newRoutineTimeM')"></select>
+          </div>
         </div>
       </div>
       <div class="field" style="display:flex; gap:8px;">
@@ -951,6 +970,73 @@
       }
       return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
     }
+
+    function fillTimeSelects(hId, mId, timeStr, allowEmpty) {
+      const hSel = document.getElementById(hId);
+      const mSel = document.getElementById(mId);
+      if (!hSel || !mSel) return;
+      hSel.innerHTML = '';
+      mSel.innerHTML = '';
+
+      if (allowEmpty) {
+        const eh = document.createElement('option');
+        eh.value = '';
+        eh.innerText = '--시';
+        hSel.appendChild(eh);
+      }
+      for (let h = 0; h < 24; h++) {
+        const opt = document.createElement('option');
+        const val = String(h).padStart(2, '0');
+        opt.value = val;
+        opt.innerText = val + '시';
+        hSel.appendChild(opt);
+      }
+
+      if (allowEmpty) {
+        const em = document.createElement('option');
+        em.value = '';
+        em.innerText = '--분';
+        mSel.appendChild(em);
+      }
+      for (let m = 0; m < 60; m += 5) {
+        const opt = document.createElement('option');
+        const val = String(m).padStart(2, '0');
+        opt.value = val;
+        opt.innerText = val + '분';
+        mSel.appendChild(opt);
+      }
+
+      const rounded = roundTo5Min(timeStr);
+      if (rounded) {
+        const [rh, rm] = rounded.split(':');
+        hSel.value = rh;
+        mSel.value = rm;
+      } else if (allowEmpty) {
+        hSel.value = '';
+        mSel.value = '';
+      } else {
+        hSel.value = '09';
+        mSel.value = '00';
+      }
+    }
+
+    function syncTimeFromSelect(hiddenId, hId, mId) {
+      const h = document.getElementById(hId).value;
+      let m = document.getElementById(mId).value;
+      const hidden = document.getElementById(hiddenId);
+      if (!hidden) return;
+      if (!h) {
+        document.getElementById(mId).value = '';
+        hidden.value = '';
+        return;
+      }
+      if (!m) {
+        m = '00';
+        document.getElementById(mId).value = '00';
+      }
+      hidden.value = h + ':' + m;
+    }
+
 
 
     const TODAY_STR = fmtDate(new Date());
@@ -1820,6 +1906,7 @@
       document.getElementById('addMultiDay').checked = false;
       document.getElementById('addEndWrap').style.display = 'none';
       document.getElementById('addTime').value = '';
+      fillTimeSelects('addTimeH', 'addTimeM', '', true);
       document.getElementById('addMemo').value = '';
       document.getElementById('addModal').classList.add('open');
     }
@@ -1856,7 +1943,9 @@
       document.getElementById('editTitle').value = t.title;
       fillCatSelect('editCat');
       document.getElementById('editCat').value = t.cat;
-      document.getElementById('editTime').value = t.time || '';
+      const roundedEditTime = roundTo5Min(t.time || '');
+      document.getElementById('editTime').value = roundedEditTime;
+      fillTimeSelects('editTimeH', 'editTimeM', roundedEditTime, true);
       document.getElementById('editMemo').value = t.memo || '';
 
       const dateSec = document.getElementById('editDateSection');
@@ -2135,6 +2224,8 @@
     function openRoutineModal() {
       editingRoutineId = null;
       fillCatSelect('newRoutineCat');
+      document.getElementById('newRoutineTime').value = '19:00';
+      fillTimeSelects('newRoutineTimeH', 'newRoutineTimeM', '19:00', false);
       document.getElementById('newRoutineStart').value = '';
       document.getElementById('newRoutineEnd').value = '';
       renderRoutines();
@@ -2175,15 +2266,39 @@
             catSelect.appendChild(opt);
           });
 
-          const timeInput = document.createElement('input');
-          timeInput.type = 'time';
-          timeInput.step = '300';
-          timeInput.onchange = () => { if (timeInput.value) timeInput.value = roundTo5Min(timeInput.value); };
-          timeInput.value = r.time || '09:00';
-          timeInput.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
+          const timeWrap = document.createElement('div');
+          timeWrap.style.cssText = 'flex:1.2; min-width:0; display:flex; align-items:center; gap:3px;';
+          const rHourSel = document.createElement('select');
+          rHourSel.style.cssText = 'flex:1; min-width:0; padding:7px 4px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff;';
+          for (let h = 0; h < 24; h++) {
+            const opt = document.createElement('option');
+            const val = String(h).padStart(2, '0');
+            opt.value = val;
+            opt.innerText = val + '시';
+            rHourSel.appendChild(opt);
+          }
+          const rMinSel = document.createElement('select');
+          rMinSel.style.cssText = 'flex:1; min-width:0; padding:7px 4px; border:1px solid #cbd5e1; border-radius:8px; font-size:12px; background:#fff;';
+          for (let m = 0; m < 60; m += 5) {
+            const opt = document.createElement('option');
+            const val = String(m).padStart(2, '0');
+            opt.value = val;
+            opt.innerText = val + '분';
+            rMinSel.appendChild(opt);
+          }
+          const roundedRTime = roundTo5Min(r.time || '09:00') || '09:00';
+          const [initH, initM] = roundedRTime.split(':');
+          rHourSel.value = initH;
+          rMinSel.value = initM;
+          const colonSpan = document.createElement('span');
+          colonSpan.innerText = ':';
+          colonSpan.style.cssText = 'font-weight:700; color:#666;';
+          timeWrap.appendChild(rHourSel);
+          timeWrap.appendChild(colonSpan);
+          timeWrap.appendChild(rMinSel);
 
           subRow.appendChild(catSelect);
-          subRow.appendChild(timeInput);
+          subRow.appendChild(timeWrap);
 
           const dateRow = document.createElement('div');
           dateRow.style.cssText = 'display:flex; gap:8px; margin-bottom:8px;';
@@ -2233,7 +2348,7 @@
             const e = endInput.value || '';
             r.title = newTitle;
             r.cat = catSelect.value;
-            r.time = roundTo5Min(timeInput.value);
+            r.time = rHourSel.value + ':' + rMinSel.value;
             r.startDate = s;
             r.endDate = (s && e && e < s) ? s : e;
             editingRoutineId = null;
