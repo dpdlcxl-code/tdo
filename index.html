@@ -491,7 +491,7 @@
       </div>
       <div class="field">
         <label>시간 설정</label>
-        <input type="time" id="addTime" />
+        <input type="time" id="addTime" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
       </div>
       <div class="field">
         <label>메모</label>
@@ -532,7 +532,7 @@
       </div>
       <div class="field">
         <label>시간 설정</label>
-        <input type="time" id="editTime" />
+        <input type="time" id="editTime" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
       </div>
       <div class="field">
         <label>메모 (부가사항)</label>
@@ -618,7 +618,7 @@
         </div>
         <div style="flex:1; min-width:0;">
           <label>매일 시간</label>
-          <input type="time" id="newRoutineTime" value="19:00" />
+          <input type="time" id="newRoutineTime" value="19:00" step="300" onchange="if(this.value) this.value=roundTo5Min(this.value)" />
         </div>
       </div>
       <div class="field" style="display:flex; gap:8px;">
@@ -940,6 +940,18 @@
       if (!text) return '';
       return text.length >= 5 ? text.slice(0, 4) + '…' : text;
     }
+    function roundTo5Min(timeStr) {
+      if (!timeStr || !timeStr.includes(':')) return '';
+      let [h, m] = timeStr.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return '';
+      m = Math.round(m / 5) * 5;
+      if (m === 60) {
+        m = 0;
+        h = (h + 1) % 24;
+      }
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
 
     const TODAY_STR = fmtDate(new Date());
     let viewMode = 'week';
@@ -1827,7 +1839,7 @@
       const start = document.getElementById('addStart').value;
       const isMulti = document.getElementById('addMultiDay').checked;
       const end = isMulti ? document.getElementById('addEnd').value : start;
-      const time = document.getElementById('addTime').value;
+      const time = roundTo5Min(document.getElementById('addTime').value);
       const memo = document.getElementById('addMemo').value.trim();
       if (!title || !start) return;
 
@@ -1882,7 +1894,7 @@
       if (!editingItem) return;
       const newTitle = document.getElementById('editTitle').value.trim();
       const newCat = document.getElementById('editCat').value;
-      const newTime = document.getElementById('editTime').value;
+      const newTime = roundTo5Min(document.getElementById('editTime').value);
       const newMemo = document.getElementById('editMemo').value;
 
       if (editingItem.isRoutine) {
@@ -2165,6 +2177,8 @@
 
           const timeInput = document.createElement('input');
           timeInput.type = 'time';
+          timeInput.step = '300';
+          timeInput.onchange = () => { if (timeInput.value) timeInput.value = roundTo5Min(timeInput.value); };
           timeInput.value = r.time || '09:00';
           timeInput.style.cssText = 'flex:1; min-width:0; padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:13px; background:#fff;';
 
@@ -2219,7 +2233,7 @@
             const e = endInput.value || '';
             r.title = newTitle;
             r.cat = catSelect.value;
-            r.time = timeInput.value;
+            r.time = roundTo5Min(timeInput.value);
             r.startDate = s;
             r.endDate = (s && e && e < s) ? s : e;
             editingRoutineId = null;
@@ -2270,7 +2284,7 @@
     function addRoutine() {
       const title = document.getElementById('newRoutineTitle').value.trim();
       const cat = document.getElementById('newRoutineCat').value;
-      const time = document.getElementById('newRoutineTime').value;
+      const time = roundTo5Min(document.getElementById('newRoutineTime').value);
       const startDate = document.getElementById('newRoutineStart').value || '';
       const rawEnd = document.getElementById('newRoutineEnd').value || '';
       const endDate = (startDate && rawEnd && rawEnd < startDate) ? startDate : rawEnd;
